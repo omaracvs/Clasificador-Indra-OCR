@@ -4147,28 +4147,12 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
             if juntas:
                 salidas.append((juntas, destino, None))
 
-        sufijos_salida = {
-            "CARATULA_COBI": "CARATULA_COBI",
-            "SOLICITUD": "SOLICITUD",
-            "ACTA_ASAMBLEA": "ACTA_ASAMBLEA",
-            "INE": "INE",
-            "CURP": "CURP",
-            "ACTA": "ACTA",
-            "VECINDAD": "CONSTANCIAS",
-            "RECIBO": "COMPROBANTES",
-            "OFICIOS": "OFICIOS",
-            "CARTA": "CARTA",
-            "CARATULA_PROYECTO": "CARATULA_PROYECTO",
-            "EXPEDIENTE_TECNICO": "EXPEDIENTE_TECNICO",
-            "RECIBO_REP_CONC": "RECIBO_REPORTES_CONCLUSION",
-        }
+        # Los documentos confirmados conservan únicamente el nombre base del expediente.
+        # La categoría ya queda identificada por la carpeta donde se guardan.
+        # Los sufijos de categoría se reservan exclusivamente para los archivos REVISAR.
         for indices, carpeta, tipo_salida in salidas:
             estado(None, n_paginas, "Guardando páginas confirmadas")
-            nombre_categoria = (
-                f"{Path(nombre).stem}_{sufijos_salida.get(tipo_salida, tipo_salida)}.pdf"
-                if tipo_salida else nombre
-            )
-            ruta_salida = _ruta_salida_unica(carpeta, nombre_categoria)
+            ruta_salida = _ruta_salida_unica(carpeta, nombre)
             guardar_paginas(doc, indices, ruta_salida, origen)
 
         # Cada página pendiente se guarda en la subcarpeta REVISAR dentro de
