@@ -898,6 +898,19 @@ def detectar_formato_tecnico_2026(texto, numero_pagina=None):
     if not comp:
         return None
 
+    # No permitir que el detector técnico absorba documentos ciudadanos completos.
+    if (tiene_mrz(comp)
+            or any(m in comp for m in (
+                "CREDENCIALPARAVOTAR", "INSTITUTONACIONALELECTORAL",
+                "INSTITUTOFEDERALELECTORAL", "CLAVEDEELECTOR",
+                "CONSTANCIADELACLAVEUNICA", "TELCURP", "CURPCERTIFICADA",
+                "ACTADENACIMIENTO", "EXTRACTODENACIMIENTO",
+                "SOLICITUDDEINGRESO", "CARTACOMPROMISO",
+            ))
+            or evidencia_solicitud(texto)[0]
+            or es_carta_compromiso(texto)):
+        return None
+
     # Los campos variables, firmas y metadatos compartidos no identifican por sí solos.
     titulo_presupuesto = contiene_tolerante(comp, "PRESUPUESTODEPROYECTO", 2)
     columnas_presupuesto = sum(contiene_tolerante(comp, k, 2) for k in (
@@ -2110,10 +2123,6 @@ def clasificar_pagina(texto, pagina=None):
     except Exception:
         numero_pagina = None
 
-    tipo_tecnico = detectar_formato_tecnico_2026(texto, numero_pagina)
-    if tipo_tecnico is not None:
-        return tipo_tecnico, 100.0, False, "formato técnico identificado por anclas del Excel 2026", True
-
     if es_curp_exacto(t):
         _, cant, marc = detectar_curp_por_parrafos(t)
         return "CURP", 100.0, False, f"curp({cant}p,{marc}m)", False
@@ -2124,6 +2133,10 @@ def clasificar_pagina(texto, pagina=None):
 
     if es_acta_nacimiento(t):
         return "ACTA_NACIMIENTO", 0.0, False, "acta de nacimiento", True
+
+    tipo_tecnico = detectar_formato_tecnico_2026(texto, numero_pagina)
+    if tipo_tecnico is not None:
+        return tipo_tecnico, 100.0, False, "formato técnico identificado por anclas del Excel 2026", True
 
     if (not detectar_exclusion_encabezado(texto)
             and not _es_presupuesto_estructural(texto)
