@@ -4894,7 +4894,7 @@ class App:
         self.etiqueta_detalle_nucleos.pack(pady=(0, 2))
 
         fila_ctrl = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
-        fila_ctrl.pack(fill="x", padx=8, pady=(4, 6))
+        fila_ctrl.pack(fill="x", padx=6, pady=(6, 8))
         fila_ctrl.columnconfigure(0, weight=1, uniform="accion_btns")
         fila_ctrl.columnconfigure(1, weight=1, uniform="accion_btns")
         fila_ctrl.columnconfigure(2, weight=1, uniform="accion_btns")
