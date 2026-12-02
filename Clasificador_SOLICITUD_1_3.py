@@ -4776,7 +4776,7 @@ class App:
             height=4,
             anchor="n",
             justify="center",
-            wraplength=158,
+            wraplength=120,
         )
         self.etiqueta_salida.pack(fill="x", pady=(2, 0))
 
@@ -4922,7 +4922,7 @@ class App:
             text="Núcleos OCR: listos",
             font=("Consolas", 7),
             justify="center",
-            wraplength=340,
+            wraplength=262,
         )
         self.etiqueta_detalle_nucleos.pack(pady=(0, 2))
 
