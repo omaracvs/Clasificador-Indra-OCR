@@ -5213,7 +5213,7 @@ class App:
                 text=self._formatear_ruta_etiqueta("Origen", self.carpeta_origen)
             )
             if not self.carpeta_salida:
-                self.carpeta_salida = self.carpeta_origen / "CLASIFICADOS"
+                self.carpeta_salida = self.carpeta_origen
                 self.etiqueta_salida.config(
                     text=self._formatear_ruta_etiqueta("Salida", self.carpeta_salida)
                 )
@@ -5299,7 +5299,7 @@ class App:
                 text=self._formatear_ruta_etiqueta("Origen", self.carpeta_origen)
             )
             if not self.carpeta_salida:
-                self.carpeta_salida = self.carpeta_origen / "CLASIFICADOS"
+                self.carpeta_salida = self.carpeta_origen
                 self.etiqueta_salida.config(
                     text=self._formatear_ruta_etiqueta("Salida", self.carpeta_salida)
                 )
@@ -5404,7 +5404,7 @@ class App:
                     text=self._formatear_ruta_etiqueta("Origen", self.carpeta_origen)
                 )
                 if not self.carpeta_salida:
-                    self.carpeta_salida = self.carpeta_origen / "CLASIFICADOS"
+                    self.carpeta_salida = self.carpeta_origen
                     self.etiqueta_salida.config(
                         text=self._formatear_ruta_etiqueta("Salida", self.carpeta_salida)
                     )
@@ -5577,7 +5577,7 @@ class App:
                 text=self._formatear_ruta_etiqueta("Origen", self.carpeta_origen)
             )
 
-        self.carpeta_salida = self.carpeta_salida or (self.carpeta_origen / "CLASIFICADOS")
+        self.carpeta_salida = self.carpeta_salida or (self.carpeta_origen)
         try:
             self.carpeta_salida = crear_carpeta_salida_fecha(self.carpeta_salida)
             self.etiqueta_salida.config(
