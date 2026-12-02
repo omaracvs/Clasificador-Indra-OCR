@@ -4516,15 +4516,13 @@ def instalar_menu_contextual_global(ventana):
 
 
 def crear_carpeta_salida_fecha(ruta_base, momento=None):
-    """Crea una carpeta CLASIFICADOS con fecha/hora y evita reutilizar una existente."""
+    """Crea una carpeta SOLICITUD con fecha/hora directamente en la ruta base."""
     ruta_base = Path(ruta_base)
     momento = momento or datetime.now()
-    # Si la ruta seleccionada no es aún una carpeta CLASIFICADOS, se crea adentro
-    if not re.match(r"^CLASIFICADOS(?: \d{2} \d{2} \d{4} \d{2}-\d{2}(?: \(\d+\))?)?$", ruta_base.name, re.IGNORECASE):
-        ruta_base = ruta_base / "CLASIFICADOS"
-    # Evita acumular sufijos si se inicia otro proceso desde la misma instancia.
-    nombre_base = re.sub(r" \d{2} \d{2} \d{4} \d{2}-\d{2}(?: \(\d+\))?$", "", ruta_base.name)
-    sello = momento.strftime("%d %m %Y %H-%M")
+    if not re.match(r"^SOLICITUD(?: \d{2} \d{2} \d{2} \d{2}-\d{2} [AP]M(?: \(\d+\))?)?$", ruta_base.name, re.IGNORECASE):
+        ruta_base = ruta_base / "SOLICITUD"
+    nombre_base = re.sub(r" \d{2} \d{2} \d{2} \d{2}-\d{2} [AP]M(?: \(\d+\))?$", "", ruta_base.name)
+    sello = momento.strftime("%d %m %y %I-%M %p")
     candidata = ruta_base.with_name(f"{nombre_base} {sello}")
     numero = 2
     while candidata.exists():
@@ -4541,8 +4539,8 @@ class App:
         instalar_menu_contextual_global(self.ventana)
         self.ventana.title(f"CLASIFICADOR SOLICITUD v{VERSION}")
         self.ventana.configure(bg=COLOR_FONDO)
-        self.ventana.geometry("820x626")
-        self.ventana.minsize(780, 600)
+        self.ventana.geometry("780x550")
+        self.ventana.minsize(780, 550)
 
         self.carpeta_origen = None
         self.carpeta_salida = None
@@ -4562,7 +4560,7 @@ class App:
     "2/P5A6EG2DrgAKA/6DmOLLot4TinchqUKgqIAbFAnjRsHlaVTa65+FsJxrYtVNd8CKAhgIYBOTda"
     "uTwkuVCBNQHxUQAgqns9wEQQBbzqL5hwt7L8/fqdkz9uGyYA9n5olz0KAHHU+0oDvYxI30cgGCJ4"
     "lT2+TGAqBIroLwDcloL+7vbWpif3lPdCCWAU8jFY7vlzAq62REvytiEGDJpDgijgi8cQEsOp7BTQ"
-    "h0eaE/+0p9wOhgAeBqQG2FeUe64k4P2GaEmu3hHYGtDeurQQ4iBCABe6dLsA/7C0ueiqtRhznZe3"
+    "h0eaE/+0p9wOhgAeEME9M9cSy9FvfHvcx2gMPkp1H5Dj4YaKufPRsAyon8Tf/7C0ueiqtRhznZe3"
     "YAI6Bp29dPnLKln06YDMn6TqhUFsQMggPwPwf1lwtydqMpQAgBSRsJ5LoFUhmUWZeiigJTKUQ77G"
     "QXDBrdv+39aO/Nm63rb0lb+zJC3/W8DmpEy9Moj2pwuqZWWcw6AzAzLU0VUmQ6m6e31z8i0J4Gfr"
     "mhcBChABehaqSyoRvhWyeV1LfVoiLjnV+yB6k0tNkmB8x74IXBP1vjJneQ9U32OJl+fqmxHZcir+"
@@ -4572,7 +4570,7 @@ class App:
     "WdPqWmWyUSr+gZ2txadtx+KsjrrHAWLCjKK4XL3mgkqvDpSr02sqvToQdX8YAIYw1EmFB4ofdDH6"
     "go7M1eXqN9ZUerW/3N18V6VX43L1/Z0vxlH35WsqK7W/XG2uqfTqQKX7so6M+egaArijqw99wWC5"
     "enNb1/QFha6rgSIl72Xk7L900kd/qfrWkM2GHD4NiEu5l+GRtHHlxegL1mLM4UAs7i1TYiyLTHnR"
-    "Nw3xG71KTkDq1BxLmndHJvhmqj4NyZRy9X+7vtm4op0KD/zG5tDVhz67orzzbkO0yqnPDJgc4aTR"
+    "Nw3xG71PbWWqgKDBDorh525uecKaGZD21FGSoCeR+7vtm4op0KD/zG5tDVhz67orzzbkO0yqnPDJgc4aTR"
     "6Ykf7JkidysaEkDiZSeVQfo5B5GATCn38qVZi88XYlBbpo8Rc4KnmmrkIlFtAWAFLWb4h8B0R6re"
     "WXApFf/DarNx5RBqduMCF9/RNQTQQxhz0009y6s+zmBmUACVvwOA3j1kzhDQdjXl32w7q8TmGIWK"
     "V79DoFcOAbwVY/tMJQc2LPFDgB3ZsXmTV/14AGME4pjo5QxaVBCiTTD96TAg46grLXDxHQwD8l70"
@@ -4586,15 +4584,15 @@ class App:
     "Bz0JwO011EwddbcbAUQ0w74SJmqo2QT1LEZvaMrufQT6GAOLqN0DvCPquY3I/cVXmlM/jxGbXiS6"
     "ETVuFye6D1LIInpO4X/GoGPbwe7nddQdihcyFwEUA9yLGm0EcCgO1QSJDETH/A+D4DNMOF+5cMQl"
     "WXnLYLn6z75prliLsSxGbEAPPw8ABLCqXzxb8G4E6Ky6gMBcR93Fpe6jDPmRgOyJmXrxKsIAq2oW"
-    "cXBeS/XwGDg5QdImry71tow5anDtkNqP6iSDeqAwHW+bCx0ZhXvXZ35/KbpKW8jcY4lXpOoyLbaD"
+    "cXBeS/XwGDg5QdImr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8+bCx0ZhXvXZ35/KbpKW8jcY4lXpOoyLbaD"
     "EujQEpnLssifFmv3QJImj8e6YgMRBosnebcttrsHoOgylFShesRgZcVFEPqUIV6aqstDMkGu3onS"
-    "swGZ321pnoVk35BF1U8NKP4RhMPBunKJx7c3p+kvh/Fka1+9OZH+JCQ+J1WvDP4W2m92z68VaWtZ"
+    "swGZ321PbWWqgKDBDorh525uecKaGZD21FGSoCeR+kvh/Fka1+9OZH+JCQ+J1WvDP4W2m92z68VaWtZ"
     "OawsPtkoH5WKTwFs/DXLpSUyK1L1qYUpdfYhALTU5QGZE4n0hwPl6kWq9PtKUFKQdhqpOQggVbXE"
     "hFy9J6JrAhhkJHAQBDCBV70FXj9hQjwtTq8PyJyXqXNE/EElfT8BxsJgJ0t2RLn8037tfvdoa/K7"
     "mNWItF2dRpqTlw9GPVO56pO3pY37iwYsmSGqnX18HFU/VCK+RKFHKwGBYeQqnmFMpt4H4FIO+RIU"
     "N4rqIUy4JCBzloN3BFpqwaOeBE7FhWQtKe1GMnWUAQCXH74nIFPL1XuAjAJFVybyjDC9Y2R64u7O"
     "g6vD7h4yvMmjiOYKgEHEIAgEhhiiuk1Bb13f3PTgAfry3YLoTEkerjyzZOhfHQQeKhbEHgqFCkAw"
-    "IBaVX0nLLk8wnnWeH4iqHwqYP+VVIZAMoBBQF5I1Lcnfk7Q231xDzdZRdwwAW7CFEiQeigkCqQK5"
+    "IBaVX0nLLk8wnnWeH4iqHwqYP+VVIZAMoBBQF5I1Lcnfk7Q231PbWWqgKDBDorh525uecKaGZD21FGSoCeR"
     "AhKRKTmRB6YVJ4xMT9xdA+wZ6CoBgGM9l4mAopiRgJhE9TcOco9CtzsVx6ClCvkiAB2eIyDOGp7u"
     "9m/tbEFk/Cc9RATqGWAPqUOxLSLLgIpAhYkOoUp6HACcga5SDTU70mp8OhPUoPhhiWyoUAfAK5SY"
     "zTPAru3GbbcUACCD6wRKEdnIgNipv0Za5pQ708YTMXrDOuA2YCodjFb+ccD2qlx9TiAbkTVedSMT"
@@ -4604,7 +4602,7 @@ class App:
     "jaX2JGAYkMHy0ScA4fcZgINuGm02emc1ZOivdP+pUbqBwMZDUCKDXOWL02Hzr+7c9uRzF2B51Jkl"
     "rI56Bitkz9xB2bqR6clvdOLLbgS0scde7A17Me6KMnnl6cxyXUC8IlPvQrLWqX9EPJ03kk1MDgH8"
     "LLqCazGVxuUV5wQwowBsx/g9Ze+PAACYXNzdrZ43KVQImAZw6vpm46EYveEWvFzqqLs46nmDIdxo"
-    "QMfnKCZODvJgnvv3JvnmHxWxLcH+eou96u4YsdmCLVTFDuqwvbpcvYZAf92pbAwAUf3s1pb/8AZM"
+    "QMfnKCZODvJgnvv3JvnmHxWxLcH+EME9M9cSy9FvfHvcx2gMPkp1H5Dj4YaKufPRsAyon8Tf/8AZM"
     "pbOJGix1n8bMXxdo1B5f5x7+nSPNzbfvbza3S38RAONoxQUh2ZtyeG/ABsDzCl2zvtm4C7O88gx0"
     "lZZGdjRic1ZLc2dhrIdshdIH17cmbgaKirCBxTp7erRPAoBd2yGu9PQZxcdD4rem6jILDgV4Qkje"
     "NzI9+Y3C4N4wwXhWA+zhUc9nQLgYUOtRjI4tOBDoM6r2NT2tn/wcKFrWuRdfuGZ/uOJMa8ydAiWF"
@@ -4628,7 +4626,7 @@ class App:
     "8/sgewb73QKdyByyHldmu0yhYJDk6i+7tTlx+mhz6ntnoKvUyQgDUc8VTPQdAEem6tWAA4Bsrl4N"
     "4wMDh3Qd0178XFnAANBnxle+NiBeLhAPEDOIWupyAh1nDT04WK6eP4y6G27X/En66NT6ZuMtQnoR"
     "gx0ARGz7TCtYAUCHMLTfl3zACewQwA+gK3hZ2X7Mgl+XkvxlMj0xVhj8E5NgPDun0vOKUPRzIZlz"
-    "MrjcwgQ5pEWK3xBhGQAfkDEt8f+WtBpvLw5KdgtIFCPm7fihXRrZOwOmt+YqSsXE+CkiWsZAuyVm"
+    "Mr9yMnTm4NSzvG9rrwjM2ec8xZgh1cafXH8+WtBpvLw5KdgtIFCPm7fihXRrZOwOmt+YqSsXE+CkiWsZAuyVm"
     "9irXP1dUoc/H6A2BcZ8APq709EVKf56pPNrTaly9n7Hc/AmYC7ObksFy9XxSXGuYD8vVZyWyYa7+"
     "O57kUp0ONqHsLwzA1ytURfUX0mos70yUO8bN9P/l7hMDmAfbcUOc6J89n/pbl5bMG4hwfUCmJ4Vz"
     "JbI2Vz8uKpeMtjbfh+K+0As6u5j3SLszc48Rm7UYy89euvxl76j03GiJEyEc5lRgyYSZ6HVLmovf"
@@ -4647,7 +4645,7 @@ class App:
     "HUhu59ASANjgeEDD9lGuaSt5tNA/PGPHQiP/bLzQLbAnGICuDld2gfXLhun1mfqcwUFIDCfyVSL3"
     "wa80p57a16ByCODiIkbi31nuWqZqP8tM5+UqHoBaYutFPl9tNd4LAPOp8uaDF4uAjiztQ1/QVd5x"
     "V5nsGU11qkBWKg5Yfi4kHx9pTl4PFPeBV7Xf3EaA6+27wQPl7ktY+X8b5iNSdbkFBwExWuIuG21N"
-    "fnI+g9WFGv2ioVPQ1LA8OiIqf0BILw/ILErVpwwqBWA4+H8l1atvLc4MZ9Bf6XmtVbrKgN6WQyCQ"
+    "fnI+g9WFGv2ioVPQ1LA8OiIqf0BILw/ILErVpwwqBWA4+H8l1PbWWqgKDBDorh525uecKaGZD21FGSoCeR"
     "Yg6pflxAl480J26fx13jBeNFJWCWzCJDLKoebzyuCtn8kVOBg6YBuFScT+o/5UK3MpSY8D8VONsS"
     "VzKV1IJKIAhAN+Sl9CPJ1se27Sd9/tbGvhSgIdTMcDuYDUY9q4lwmSV6lVdFMVMw1mHXpescogZE"
     "lhhO/I8B+rN1rYn7gV3j8pfE0JdCaAe7FUjoDW0k54L0AkvmDFHddfu7XRx7kQeYsXbR9OIvFyO4"
@@ -4658,9 +4656,7 @@ class App:
         self._ico_temp_path = None
         self._aplicar_icono_ventana(self.ventana)
 
-        # Ventana compacta: altura reducida aproximadamente 25 % respecto de v1.
-
-        # Encabezado institucional superior: Título a la izquierda + Subtítulo dorado y botón Créditos a la derecha
+        # Encabezado institucional superior: Título a la izquierda + botón Créditos a la derecha
         encabezado = tk.Frame(self.ventana, bg=COLOR_GUINDA, height=54)
         encabezado.pack(fill="x")
         encabezado.pack_propagate(False)
@@ -4699,7 +4695,7 @@ class App:
         contenedor_principal.pack(fill="both", expand=True, padx=12, pady=8)
 
         panel_izquierdo = tk.Frame(
-            contenedor_principal, width=395, bg=COLOR_PANEL, bd=1, relief="groove"
+            contenedor_principal, width=360, bg=COLOR_PANEL, bd=1, relief="groove"
         )
         panel_izquierdo.pack(side="left", fill="y", padx=(0, 8))
         panel_izquierdo.pack_propagate(False)
@@ -4708,46 +4704,26 @@ class App:
         panel_derecho.pack(side="right", fill="both", expand=True)
 
         # ============================================================
-        # 12 Checkboxes en el orden oficial definido + columna JUNTAR
+        # Etiqueta fija de documento a extraer (sin casilla)
         # ============================================================
-        self.catalogo_ui = [
-            ("UI_02_SOLICITUD_INGRESO", "SOLICITUD DE INGRESO", "SOLICITUD"),
-        ]
-
         frame_checks = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
-        frame_checks.pack(fill="x", padx=6, pady=(4, 2))
-        frame_checks.columnconfigure(0, weight=1)
+        frame_checks.pack(fill="x", padx=6, pady=(6, 4))
 
         tk.Label(
-            frame_checks, text="Documento a extraer", font=("Segoe UI", 8, "bold"), anchor="w"
-        ).grid(row=0, column=0, sticky="w", pady=(0, 2))
+            frame_checks,
+            text="Documento a extraer: Solicitud",
+            font=("Segoe UI", 9, "bold"),
+            fg=COLOR_ACENTO,
+            bg=COLOR_PANEL,
+            anchor="w",
+        ).pack(fill="x", pady=(0, 2))
 
         self.opciones_ui = {}
         self.casillas = []
-
-        # Diccionarios compatibles con el motor base (por defecto crea documentos separados)
         self.opciones = {t: tk.BooleanVar(value=False) for t in TIPOS}
         self.opciones_separar = {t: tk.BooleanVar(value=True) for t in TIPOS}
-
-        for fila_idx, (clave_ui, etiqueta, clave_motor) in enumerate(self.catalogo_ui, start=1):
-            var_ext = tk.BooleanVar(value=(clave_motor == "SOLICITUD"))
-            if clave_motor == "SOLICITUD":
-                self.opciones["SOLICITUD"].set(True)
-                self.opciones_separar["SOLICITUD"].set(True)
-            self.opciones_ui[clave_ui] = var_ext
-
-            casilla = tk.Checkbutton(
-                frame_checks,
-                text=etiqueta,
-                variable=var_ext,
-                font=("Segoe UI", 8),
-                anchor="w",
-                command=lambda cu=clave_ui, cm=clave_motor: self._on_toggle_doc_ui(cu, cm),
-            )
-            casilla.grid(row=fila_idx, column=0, sticky="w", pady=0)
-            self.casillas.append(casilla)
-
-        # La salida de solicitudes siempre se guarda separada por expediente.
+        self.opciones["SOLICITUD"].set(True)
+        self.opciones_separar["SOLICITUD"].set(True)
         self.separar_carpetas = tk.BooleanVar(value=True)
 
         # ============================================================
@@ -4774,10 +4750,10 @@ class App:
             col_origen,
             text="Origen: no seleccionada",
             font=("Segoe UI", 7),
-            height=3,
+            height=2,
             anchor="n",
             justify="center",
-            wraplength=175,
+            wraplength=158,
         )
         self.etiqueta_origen.pack(fill="x", pady=(2, 0))
 
@@ -4797,16 +4773,15 @@ class App:
             col_salida,
             text="Salida: no seleccionada",
             font=("Segoe UI", 7),
-            height=3,
+            height=2,
             anchor="n",
             justify="center",
-            wraplength=175,
+            wraplength=158,
         )
         self.etiqueta_salida.pack(fill="x", pady=(2, 0))
 
         # ============================================================
         # Bloque "Procesar folios de mi lista" DEBAJO de las carpetas
-        # (Drag & Drop + Selección manual + Pegar listado; SIN Excel)
         # ============================================================
         self.folios = {}
         self.archivos_arrastrados = []
@@ -4872,7 +4847,7 @@ class App:
             relief="groove",
             bd=1,
             height=2,
-            wraplength=365,
+            wraplength=330,
             justify="center",
         )
         self.zona_drop.pack(fill="x", padx=4, pady=(0, 4))
@@ -4928,7 +4903,7 @@ class App:
 
         # Barra de progreso general + estado por núcleo
         self.progreso = ttk.Progressbar(
-            panel_izquierdo, orient="horizontal", mode="determinate", length=375
+            panel_izquierdo, orient="horizontal", mode="determinate", length=340
         )
         self.progreso.pack(fill="x", padx=6, pady=(2, 1))
 
@@ -4938,7 +4913,7 @@ class App:
             font=("Segoe UI", 7),
             height=2,
             justify="center",
-            wraplength=375,
+            wraplength=340,
         )
         self.etiqueta_progreso.pack(pady=0)
 
@@ -4947,12 +4922,12 @@ class App:
             text="Núcleos OCR: listos",
             font=("Consolas", 7),
             justify="center",
-            wraplength=375,
+            wraplength=340,
         )
         self.etiqueta_detalle_nucleos.pack(pady=(0, 2))
 
         fila_ctrl = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
-        fila_ctrl.pack(fill="x", padx=12, pady=(6, 10))
+        fila_ctrl.pack(fill="x", padx=8, pady=(4, 6))
         fila_ctrl.columnconfigure(0, weight=1, uniform="accion_btns")
         fila_ctrl.columnconfigure(1, weight=1, uniform="accion_btns")
         fila_ctrl.columnconfigure(2, weight=1, uniform="accion_btns")
@@ -4963,11 +4938,11 @@ class App:
             font=("Segoe UI", 9, "bold"),
             bg=COLOR_EXITO,
             fg="white",
-            height=4,
+            height=3,
             justify="center",
             command=self.iniciar,
         )
-        self.boton_procesar.grid(row=0, column=0, sticky="nsew", padx=(0, 6), ipady=4)
+        self.boton_procesar.grid(row=0, column=0, sticky="nsew", padx=(0, 4), ipady=2)
 
         self.boton_detener = tk.Button(
             fila_ctrl,
@@ -4975,12 +4950,12 @@ class App:
             font=("Segoe UI", 9, "bold"),
             bg=COLOR_ALERTA,
             fg="white",
-            height=4,
+            height=3,
             justify="center",
             command=self.detener_proceso,
             state="disabled",
         )
-        self.boton_detener.grid(row=0, column=1, sticky="nsew", padx=6, ipady=4)
+        self.boton_detener.grid(row=0, column=1, sticky="nsew", padx=4, ipady=2)
 
         self.boton_pausa = tk.Button(
             fila_ctrl,
@@ -4988,12 +4963,12 @@ class App:
             font=("Segoe UI", 9, "bold"),
             bg="#B26A00",
             fg="white",
-            height=4,
+            height=3,
             justify="center",
             command=self.pausar_proceso,
             state="disabled",
         )
-        self.boton_pausa.grid(row=0, column=2, sticky="nsew", padx=(6, 0), ipady=4)
+        self.boton_pausa.grid(row=0, column=2, sticky="nsew", padx=(4, 0), ipady=2)
 
         # ============================================================
         # Panel derecho: Registro de análisis
@@ -5016,7 +4991,7 @@ class App:
         sb = tk.Scrollbar(marco)
         sb.pack(side="right", fill="y")
         self.log_text = tk.Text(
-            marco, height=22, width=33,
+            marco, height=18, width=30,
             font=("Consolas", 7),
             bg=COLOR_LOG, fg=COLOR_TEXTO,
             insertbackground="#BC955C",
