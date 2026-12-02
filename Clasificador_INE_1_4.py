@@ -4804,7 +4804,7 @@ class App:
             text=texto_drop,
             bg="#1D1317",
             fg=COLOR_TEXTO_SEC,
-            font=("Segoe UI", 6, "italic"),
+            font=("Segoe UI", 7, "italic"),
             relief="groove",
             bd=1,
             height=2,
