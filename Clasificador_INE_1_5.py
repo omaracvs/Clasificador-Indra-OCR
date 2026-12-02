@@ -4903,7 +4903,7 @@ class App:
             justify="center",
             command=self.iniciar,
         )
-        self.boton_procesar.grid(row=0, column=0, sticky="nsew", padx=(0, 3), ipady=2)
+        self.boton_procesar.grid(row=0, column=0, sticky="nsew", padx=(0, 3), ipady=4)
 
         self.boton_detener = tk.Button(
             fila_ctrl,
@@ -4916,7 +4916,7 @@ class App:
             command=self.detener_proceso,
             state="disabled",
         )
-        self.boton_detener.grid(row=0, column=1, sticky="nsew", padx=3, ipady=2)
+        self.boton_detener.grid(row=0, column=1, sticky="nsew", padx=3, ipady=4)
 
         self.boton_pausa = tk.Button(
             fila_ctrl,
@@ -4929,7 +4929,7 @@ class App:
             command=self.pausar_proceso,
             state="disabled",
         )
-        self.boton_pausa.grid(row=0, column=2, sticky="nsew", padx=(3, 0), ipady=2)
+        self.boton_pausa.grid(row=0, column=2, sticky="nsew", padx=(3, 0), ipady=4)
 
         # ============================================================
         # Panel derecho: Registro de análisis
