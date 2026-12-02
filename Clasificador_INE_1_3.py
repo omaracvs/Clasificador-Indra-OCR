@@ -4680,7 +4680,7 @@ class App:
         tk.Label(
             frame_checks,
             text="Documento a extraer: INE",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             anchor="w",
             bg=COLOR_PANEL,
             fg=COLOR_TEXTO,
@@ -4699,7 +4699,7 @@ class App:
         self.boton_origen = tk.Button(
             col_origen,
             text="SELECCIONAR\nCARPETA ORIGEN",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             width=16,
             height=2,
             justify="center",
@@ -4710,7 +4710,7 @@ class App:
             col_origen,
             text="Origen: no seleccionada",
             font=("Segoe UI", 6),
-            height=3,
+            height=4,
             anchor="n",
             justify="center",
             wraplength=153,
@@ -4722,7 +4722,7 @@ class App:
         self.boton_salida = tk.Button(
             col_salida,
             text="SELECCIONAR\nCARPETA SALIDA",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             width=16,
             height=2,
             justify="center",
@@ -4753,7 +4753,7 @@ class App:
             text="Procesar folios de mi lista (Drag & Drop / Selección / Listado)",
             bg=COLOR_PANEL,
             fg=COLOR_ACENTO,
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
         )
         frame_lista.pack(fill="x", padx=6, pady=(4, 3))
 
@@ -4773,7 +4773,7 @@ class App:
         self.boton_lista = tk.Button(
             fila_btns_lista,
             text="Editar listado (0)",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             command=self.editar_lista,
         )
         self.boton_lista.pack(side="left", fill="x", expand=True, padx=(0, 3))
@@ -4781,7 +4781,7 @@ class App:
         self.boton_sel_pdfs = tk.Button(
             fila_btns_lista,
             text="Seleccionar PDFs",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             command=self.seleccionar_pdfs_directo,
         )
         self.boton_sel_pdfs.pack(side="left", padx=(0, 3))
@@ -4828,7 +4828,7 @@ class App:
         frame_cores = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
         frame_cores.pack(fill="x", padx=6, pady=(2, 1))
         tk.Label(
-            frame_cores, text="Núcleos OCR:", font=("Segoe UI", 7, "bold")
+            frame_cores, text="Núcleos OCR:", font=("Segoe UI", 6, "bold")
         ).pack(side="left", padx=(0, 4))
         self.var_cores = tk.IntVar(value=N_CORES_DEFECTO)
         self.combo_cores = ttk.Combobox(
@@ -4847,7 +4847,7 @@ class App:
         self.etiqueta_nucleos_activos = tk.Label(
             frame_cores,
             text=f"Activos: 0/{N_CORES_DEFECTO} en espera",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             fg=COLOR_ACENTO,
         )
         self.etiqueta_nucleos_activos.pack(side="right", padx=(4, 0))
@@ -4896,7 +4896,7 @@ class App:
         self.boton_procesar = tk.Button(
             fila_ctrl,
             text="INICIAR\nPROCESO\n▶",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             bg=COLOR_EXITO,
             fg="white",
             height=3,
@@ -4908,7 +4908,7 @@ class App:
         self.boton_detener = tk.Button(
             fila_ctrl,
             text="DETENER\nPROCESO\n■",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             bg=COLOR_ALERTA,
             fg="white",
             height=3,
@@ -4921,7 +4921,7 @@ class App:
         self.boton_pausa = tk.Button(
             fila_ctrl,
             text="PAUSAR\nPROCESO\n❚❚",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 6, "bold"),
             bg="#B26A00",
             fg="white",
             height=3,
