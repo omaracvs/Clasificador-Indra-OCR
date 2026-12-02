@@ -5552,6 +5552,7 @@ class App:
             return
 
         seleccion = frozenset(tipo for tipo, var in self.opciones.items() if var.get())
+        pendientes_ui = []
         if not seleccion:
             messagebox.showwarning("Documentos", "Marque Solicitud para iniciar la extracción.")
             return
