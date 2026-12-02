@@ -4763,7 +4763,7 @@ class App:
             col_salida,
             text="SELECCIONAR\nCARPETA SALIDA",
             font=("Segoe UI", 7, "bold"),
-            width=18,
+            width=14,
             height=2,
             justify="center",
             command=self.seleccionar_salida,
