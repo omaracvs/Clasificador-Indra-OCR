@@ -3396,7 +3396,9 @@ TIPOS = {
     "CARTA": "Cartas compromiso",
     "CARATULA_PROYECTO": "Carátula de datos de proyecto",
     "EXPEDIENTE_TECNICO": "Expediente técnico",
-    "RECIBO_REP_CONC": "Recibo, reportes y conclusión",
+    "RECIBO_AYUDA_SOCIAL": "Recibo de entrega de ayuda social",
+    "REPORTE_AVANCE": "Reporte de avance físico-financiero",
+    "ACTA_CONCLUSION": "Acta de conclusión",
 }
 CARPETAS = {
     "CARATULA_COBI": "CARATULA_COBI",
@@ -3411,7 +3413,9 @@ CARPETAS = {
     "CARTA": "CARTAS_COMPROMISO",
     "CARATULA_PROYECTO": "CARATULA_PROYECTO",
     "EXPEDIENTE_TECNICO": "EXPEDIENTE_TECNICO",
-    "RECIBO_REP_CONC": "RECIBO_REPORTES_CONCLUSION",
+    "RECIBO_AYUDA_SOCIAL": "RECIBO_AYUDA_SOCIAL",
+    "REPORTE_AVANCE": "REPORTES_FISICO_FINANCIEROS",
+    "ACTA_CONCLUSION": "ACTA_CONCLUSION",
 }
 PROVEEDORES = {
     "RECIBO": "CFE",
@@ -3888,9 +3892,22 @@ def _categoria_revision_pagina(texto, nota, seleccion):
     if "EXPEDIENTE_TECNICO" in seleccion:
         if any(k in comp for k in ("PRESUPUESTO", "GENERADORES", "CROQUIS", "CALENDARIO", "MICRORREGION")):
             puntajes["EXPEDIENTE_TECNICO"] = 3
-    if "RECIBO_REP_CONC" in seleccion:
-        if any(k in comp for k in ("RECIBODEENTREGA", "AVANCEFISICOFINANCIERO", "ACTADECONCLUSION")):
-            puntajes["RECIBO_REP_CONC"] = 3
+    if "RECIBO_AYUDA_SOCIAL" in seleccion and contiene_tolerante(comp, "RECIBODEENTREGADEAYUDASOCIAL", 3):
+        puntajes["RECIBO_AYUDA_SOCIAL"] = 4
+    if "REPORTE_AVANCE" in seleccion and (
+        contiene_tolerante(comp, "REPORTEDEAVANCEFISICOFINANCIERO", 3)
+        or (contiene_tolerante(comp, "INDICADORESFINANCIEROS", 2)
+            and any(contiene_tolerante(comp, k, 2) for k in ("MONTOMINISTRADO", "PORCENTAJEDEAVANCE", "CONDICIONPREVIA")))
+    ):
+        puntajes["REPORTE_AVANCE"] = 4
+    if "ACTA_CONCLUSION" in seleccion and contiene_tolerante(comp, "ACTADECONCLUSION", 2) and any(
+        contiene_tolerante(comp, k, 4) for k in (
+            "HASIDOCONCLUIDOENSUTOTALIDAD",
+            "REPORTEFOTOGRAFICODELASETAPASDELPROYECTO",
+            "EJECUCIONDELPROYECTOCOMUNITARIO",
+        )
+    ):
+        puntajes["ACTA_CONCLUSION"] = 4
 
     if puntajes:
         return max(puntajes.items(), key=lambda kv: kv[1])[0]
@@ -3898,7 +3915,8 @@ def _categoria_revision_pagina(texto, nota, seleccion):
     # 3. Respaldo determinista si la hoja estaba ilegible/sin indicios claros
     for orden in ("INE", "CURP", "RECIBO", "ACTA", "VECINDAD", "CARTA", "SOLICITUD",
                   "CARATULA_COBI", "ACTA_ASAMBLEA", "OFICIOS", "CARATULA_PROYECTO",
-                  "EXPEDIENTE_TECNICO", "RECIBO_REP_CONC"):
+                  "EXPEDIENTE_TECNICO", "RECIBO_AYUDA_SOCIAL",
+                  "REPORTE_AVANCE", "ACTA_CONCLUSION"):
         if orden in seleccion:
             return orden
     return next(iter(seleccion))
@@ -4024,8 +4042,12 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
                     tipo = "OFICIOS"
                 elif tipo in {"PRESUPUESTO_DETALLADO", "NUMEROS_GENERADORES", "CROQUIS_PROYECTO", "CALENDARIO_EJECUCION"} and "EXPEDIENTE_TECNICO" in seleccion:
                     tipo = "EXPEDIENTE_TECNICO"
-                elif tipo in {"RECIBO_AYUDA_SOCIAL", "REPORTE_AVANCE", "ACTA_CONCLUSION"} and "RECIBO_REP_CONC" in seleccion:
-                    tipo = "RECIBO_REP_CONC"
+                elif tipo == "RECIBO_AYUDA_SOCIAL" and "RECIBO_AYUDA_SOCIAL" in seleccion:
+                    tipo = "RECIBO_AYUDA_SOCIAL"
+                elif tipo == "REPORTE_AVANCE" and "REPORTE_AVANCE" in seleccion:
+                    tipo = "REPORTE_AVANCE"
+                elif tipo == "ACTA_CONCLUSION" and "ACTA_CONCLUSION" in seleccion:
+                    tipo = "ACTA_CONCLUSION"
 
                 # Si la constancia de domicilio municipal se detectó como RECIBO_DOMICILIO,
                 # redirigirla a VECINDAD si el usuario pidió constancias de vecindad y no comprobantes,
@@ -4134,7 +4156,8 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
             orden_categorias = (
                 "CARATULA_COBI", "SOLICITUD", "ACTA_ASAMBLEA", "INE", "CURP",
                 "ACTA", "RECIBO", "VECINDAD", "OFICIOS", "CARTA",
-                "CARATULA_PROYECTO", "EXPEDIENTE_TECNICO", "RECIBO_REP_CONC",
+                "CARATULA_PROYECTO", "EXPEDIENTE_TECNICO",
+                "RECIBO_AYUDA_SOCIAL", "REPORTE_AVANCE", "ACTA_CONCLUSION",
             )
             juntas = []
             vistas_juntas = set()
@@ -4177,7 +4200,9 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
             "CARTA": "CARTA",
             "CARATULA_PROYECTO": "CARATULA_PROYECTO",
             "EXPEDIENTE_TECNICO": "EXPEDIENTE_TECNICO",
-            "RECIBO_REP_CONC": "RECIBO_REPORTES_CONCLUSION",
+            "RECIBO_AYUDA_SOCIAL": "RECIBO_AYUDA_SOCIAL",
+    "REPORTE_AVANCE": "REPORTES_FISICO_FINANCIEROS",
+    "ACTA_CONCLUSION": "ACTA_CONCLUSION",
         }
         base_dudoso = Path(nombre).stem
         for tipo_rev, pags_rev in revision_por_tipo.items():
@@ -4673,25 +4698,49 @@ class App:
         panel_derecho.pack(side="right", fill="both", expand=True)
 
         # ============================================================
-        # Clasificador dedicado a RECIBO, REPORTES Y CONCLUSIÓN.
-        # La categoría permanece activa; no requiere checkbox.
+        # Selección independiente de los tres documentos del programa.
         # ============================================================
         self.casillas = []
+        self.opciones_doc = {
+            "RECIBO_AYUDA_SOCIAL": tk.BooleanVar(value=True),
+            "REPORTE_AVANCE": tk.BooleanVar(value=True),
+            "ACTA_CONCLUSION": tk.BooleanVar(value=True),
+        }
+        self.crear_un_solo_archivo = tk.BooleanVar(value=False)
         self.separar_carpetas = tk.BooleanVar(value=True)
-        self.opciones = {t: tk.BooleanVar(value=(t == "RECIBO_REP_CONC")) for t in TIPOS}
-        self.opciones_separar = {t: tk.BooleanVar(value=(t == "RECIBO_REP_CONC")) for t in TIPOS}
 
-        frame_checks = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
+        frame_checks = tk.LabelFrame(
+            panel_izquierdo, text="Documentos a extraer",
+            bg=COLOR_PANEL, fg=COLOR_ACENTO, font=("Segoe UI", 7, "bold")
+        )
         frame_checks.pack(fill="x", padx=6, pady=(4, 2))
-        tk.Label(
-            frame_checks,
-            text="Documento a extraer: RECIBO, REPORTES Y CONCLUSIÓN",
-            font=("Segoe UI", 7, "bold"),
-            anchor="w",
-            bg=COLOR_PANEL,
-            fg=COLOR_TEXTO,
-            wraplength=260,
-        ).pack(anchor="w", pady=(0, 2))
+        frame_checks.columnconfigure(0, weight=1)
+        frame_checks.columnconfigure(1, weight=1)
+
+        etiquetas_docs = (
+            ("RECIBO_AYUDA_SOCIAL", "Recibo de ayuda social"),
+            ("REPORTE_AVANCE", "Reporte físico-financiero"),
+            ("ACTA_CONCLUSION", "Acta de conclusión"),
+        )
+        for indice, (clave, etiqueta) in enumerate(etiquetas_docs):
+            casilla = tk.Checkbutton(
+                frame_checks, text=etiqueta, variable=self.opciones_doc[clave],
+                font=("Segoe UI", 7), anchor="w", justify="left",
+                bg=COLOR_PANEL, fg=COLOR_TEXTO, activebackground=COLOR_PANEL,
+                selectcolor=COLOR_FONDO, wraplength=126,
+            )
+            casilla.grid(row=indice // 2, column=indice % 2, sticky="w", padx=3, pady=0)
+            self.casillas.append(casilla)
+
+        self.check_un_solo_archivo = tk.Checkbutton(
+            frame_checks, text="Crear un solo documento PDF",
+            variable=self.crear_un_solo_archivo, font=("Segoe UI", 7, "bold"),
+            anchor="w", bg=COLOR_PANEL, fg=COLOR_TEXTO,
+            activebackground=COLOR_PANEL, selectcolor=COLOR_FONDO,
+            command=self._toggle_un_solo_archivo,
+        )
+        self.check_un_solo_archivo.grid(row=2, column=0, columnspan=2, sticky="w", padx=3, pady=0)
+        self.casillas.append(self.check_un_solo_archivo)
 
         # ============================================================
         # Botones de selección de carpeta Origen y Salida lado a lado
@@ -5525,6 +5574,11 @@ class App:
     # ============================================================
     # Inicio, ejecución en hilo y finalización
     # ============================================================
+    def _toggle_un_solo_archivo(self):
+        # Marcado: reúne los tipos seleccionados en un PDF por expediente.
+        # Desmarcado: crea una carpeta y PDF independientes por tipo.
+        self.separar_carpetas.set(not self.crear_un_solo_archivo.get())
+
     def iniciar(self):
         if self.procesando:
             return
@@ -5537,8 +5591,13 @@ class App:
             )
             return
 
-        # La categoría es fija: no depende de casillas seleccionables.
-        seleccion = frozenset({"RECIBO_REP_CONC"})
+        seleccion = frozenset(
+            clave for clave, variable in self.opciones_doc.items() if variable.get()
+        )
+        if not seleccion:
+            messagebox.showwarning("Documentos", "Selecciona al menos uno de los tres documentos.")
+            return
+        self._toggle_un_solo_archivo()
         pendientes_ui = []
 
         archivos = self.obtener_pdfs()
@@ -5603,9 +5662,7 @@ class App:
         if pendientes_ui:
             self.log(">>> Rubros visuales pendientes de enlace (omitidos en esta corrida): " + ", ".join(pendientes_ui))
 
-        tipos_separados = frozenset(
-            t for t in seleccion if self.opciones_separar[t].get()
-        )
+        tipos_separados = seleccion if self.separar_carpetas.get() else frozenset()
         threading.Thread(
             target=self.trabajar,
             args=(
