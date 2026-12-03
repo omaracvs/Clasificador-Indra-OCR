@@ -1031,12 +1031,16 @@ def detectar_recibo_reporte_conclusion(compacto):
     ):
         return "REPORTE_AVANCE"
 
-    # ACTA DE CONCLUSIÓN: nunca se identifica solo por su sección fotográfica.
-    # Se requiere el título y la declaración de conclusión, o una combinación
-    # robusta de datos del proyecto, COBI, firmas y cierre del acta.
-    acta_titulo = tiene("ACTADECONCLUSION", 2)
+    # ACTA DE CONCLUSIÓN: el título y el fundamento legal son anclas propias
+    # del formato. No se exige leer firmas, fotografías ni el pie institucional.
+    acta_titulo = tiene("ACTADECONCLUSION", 3)
     acta_concluida = tiene("HASIDOCONCLUIDOENSUTOTALIDAD", 4)
-    acta_ejecucion = tiene("EJECUCIONDELPROYECTOCOMUNITARIO", 3)
+    acta_ejecucion = tiene("EJECUCIONDELPROYECTOCOMUNITARIO", 4)
+    fundamento_legal = tiene("FUNDAMENTOENLOSARTICULOS", 4)
+    reglas_operacion = tiene("REGLASDEOPERACION", 3)
+    declaracion_cobi = (tiene("DECLARANDOELCOBI", 3)
+                        or tiene("UNICOADMINISTRADORYEJECUTOR", 4))
+    cierre_acta = tiene("NOHABIENDOMASQUEAGREGAR", 4)
     campos_acta = (
         "FOLIO",
         "FOLIODEPROYECTO",
@@ -1053,9 +1057,14 @@ def detectar_recibo_reporte_conclusion(compacto):
         "COORDINADORTECNICODEBIENESTAR",
     )
     estructura_acta = contar(campos_acta)
+    anclas_legales = int(fundamento_legal) + int(reglas_operacion)
     if (
-        acta_titulo and (acta_concluida or (acta_ejecucion and estructura_acta >= 3)
-                         or estructura_acta >= 5)
+        acta_titulo and (
+            acta_concluida
+            or (acta_ejecucion and (estructura_acta >= 2 or declaracion_cobi))
+            or (anclas_legales >= 2 and (declaracion_cobi or cierre_acta or estructura_acta >= 2))
+            or (estructura_acta >= 5)
+        )
     ) or (
         not acta_titulo and acta_concluida and acta_ejecucion
         and estructura_acta >= 5
@@ -3594,8 +3603,9 @@ def evaluar_acta(texto, codigo_registro=False):
             or ("REGISTRODEPOBLACION" in cab and "RENAPO" in comp and "TRAMITEGRATUITO" in comp)
             or es_carta_compromiso(texto)
             or es_hoja_interior_acta_cobi(texto)
-            or detectar_documento_programa_2026(texto) is not None
-            or es_expediente_tecnico_2026(texto)
+            or (detectar_documento_programa_2026(texto) not in (None, "ACTA_CONCLUSION"))
+            or (detectar_documento_programa_2026(texto) != "ACTA_CONCLUSION"
+                and es_expediente_tecnico_2026(texto))
             or clasificar_comprobante(texto)
             or re.search(r"CONSTANCIADE(?:VECINDAD|DOMICILIO|RESIDENCIA)", cab)):
         return "AJENO", False
@@ -3691,6 +3701,10 @@ def enderezar_acta(imagen):
 
 def analizar_acta(pagina, motor, estado, stop_event=None, texto_inicial=None):
     texto = pagina.get_text() if texto_inicial is None else texto_inicial
+    # Las actas de conclusión son documentos del programa, no actas de nacimiento.
+    # Se reconocen aquí antes de que el evaluador de actas civiles las descarte.
+    if detectar_recibo_reporte_conclusion(_texto_compacto_cached(texto)) == "ACTA_CONCLUSION":
+        return "ACTA", texto, "Acta de conclusión identificada por sus anclas propias"
     tipo, pista = evaluar_acta(texto)
     if tipo in {"ACTA", "AJENO"}:
         return tipo, texto, "texto digital" if texto_inicial is None else "lectura inicial compartida"
@@ -3699,6 +3713,8 @@ def analizar_acta(pagina, motor, estado, stop_event=None, texto_inicial=None):
     if base.getextrema()[0] >= 220:
         return "AJENO", "", "página sin tinta detectable"
     tipo, pista = evaluar_acta(texto := ocr_acta(base, motor, 200))
+    if detectar_recibo_reporte_conclusion(_texto_compacto_cached(texto)) == "ACTA_CONCLUSION":
+        return "ACTA", texto, "Acta de conclusión identificada por OCR"
     if tipo in {"ACTA", "AJENO"}:
         return tipo, texto, "lectura inicial"
 
