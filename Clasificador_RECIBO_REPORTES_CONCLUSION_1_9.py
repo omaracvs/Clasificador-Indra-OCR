@@ -3202,7 +3202,10 @@ def clasificar(texto):
 
     if es_carta_compromiso(texto):
         return "CARTA"
-    if (detectar_documento_programa_2026(texto) is not None
+    tipo_programa = detectar_documento_programa_2026(texto)
+    if tipo_programa in {"RECIBO_AYUDA_SOCIAL", "REPORTE_AVANCE", "ACTA_CONCLUSION"}:
+        return tipo_programa
+    if (tipo_programa is not None
             or es_expediente_tecnico_2026(texto)
             or es_hoja_interior_acta_cobi(texto)):
         return "ASAMBLEA O FORMATO DEL PROGRAMA"
