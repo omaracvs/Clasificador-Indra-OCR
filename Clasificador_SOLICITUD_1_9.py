@@ -4974,12 +4974,14 @@ class App:
 
         self._aplicar_estilo_visual()
         self._aplicar_icono_ventana(self.ventana)
-        # Ajuste de ventana para igualar la distribución del clasificador INE.
+        # Igual que Recibo/Reportes/Conclusión: ancho uniforme y altura
+        # calculada según el contenido, con margen inferior cómodo para los botones.
         self.ventana.update_idletasks()
-        ancho_necesario = 605
-        alto_necesario = 518
-        self.ventana.geometry(f"{ancho_necesario}x{alto_necesario}")
-        self.ventana.minsize(ancho_necesario, alto_necesario)
+        alto_panel = fila_ctrl.winfo_y() + fila_ctrl.winfo_reqheight() + 20
+        alto_necesario = encabezado.winfo_reqheight() + 16 + alto_panel
+        alto_ventana = max(518, alto_necesario)
+        self.ventana.geometry(f"605x{alto_ventana}")
+        self.ventana.minsize(605, alto_ventana)
 
         self.ventana.after(50, lambda: self._aplicar_icono_ventana(self.ventana))
         self.ventana.after(100, self.procesar_cola)
