@@ -2253,17 +2253,28 @@ def clasificar_pagina(texto, pagina=None):
 
     # Los documentos específicos del programa deben resolverse antes de INE
     # y antes de los formatos técnicos que pueden compartir fotografías o datos.
-    tipo_especial = detectar_recibo_reporte_conclusion(
-        _texto_compacto_cached(texto)[:MAX_CHARS_TOLERANTE]
-    )
+    compacto_reporte = _texto_compacto_cached(texto)[:MAX_CHARS_TOLERANTE]
+    tipo_especial = detectar_recibo_reporte_conclusion(compacto_reporte)
     if tipo_especial is not None:
         return tipo_especial, 100.0, False, "documento específico del programa identificado", True
+
+    # Blindaje adicional: estas anclas impiden que una página de reporte
+    # avance por las rutas rápidas o auxiliares de reconocimiento INE.
+    evidencia_reporte_para_ine = any(
+        contiene_tolerante(compacto_reporte, ancla, 2)
+        for ancla in (
+            "REPORTEDEAVANCEFISICOFINANCIERO",
+            "INDICADORESFINANCIEROS",
+            "MONTOMINISTRADO",
+        )
+    )
 
     tipo_tecnico = detectar_formato_tecnico_2026(texto, numero_pagina)
     if tipo_tecnico is not None:
         return tipo_tecnico, 100.0, False, "formato técnico identificado por anclas del Excel 2026", True
 
-    if (not detectar_exclusion_encabezado(texto)
+    if (not evidencia_reporte_para_ine
+            and not detectar_exclusion_encabezado(texto)
             and not _es_presupuesto_estructural(texto)
             and not _evidencia_cfe_independiente(texto)
             and marcas_ine_fuertes(t)):
@@ -2288,7 +2299,8 @@ def clasificar_pagina(texto, pagina=None):
     if es_acta_nacimiento(t):
         return "ACTA_NACIMIENTO", 0.0, False, "acta de nacimiento", True
 
-    if (not _es_presupuesto_estructural(texto)
+    if (not evidencia_reporte_para_ine
+            and not _es_presupuesto_estructural(texto)
             and not _evidencia_cfe_independiente(texto)
             and marcas_ine_fuertes(t)):
         return "INE", 100.0, False, f"caras: {caras_ine(t)}", False
@@ -2301,7 +2313,7 @@ def clasificar_pagina(texto, pagina=None):
 
     ok_ine_tol, desc_ine_tol = es_ine_pagina_o_texto(
         t, pagina, usar_auxiliar_codigos=False, permitir_heuristica_qr=False)
-    if ok_ine_tol:
+    if ok_ine_tol and not evidencia_reporte_para_ine:
         return "INE", 100.0, False, desc_ine_tol, False
 
     if pagina is not None:
@@ -2321,7 +2333,8 @@ def clasificar_pagina(texto, pagina=None):
         tipo_aux, desc_aux = _es_codigo_curp_o_ine_valido(qrs_aux, barras_aux, t)
         if tipo_aux == "CURP" and not _es_exclusivo_otro_documento(t):
             return "CURP", 100.0, False, f"{desc_aux} detectado", False
-        if tipo_aux == "INE" and not detectar_exclusion_encabezado(texto):
+        if (tipo_aux == "INE" and not evidencia_reporte_para_ine
+                and not detectar_exclusion_encabezado(texto)):
             if desc_aux != "auxiliar código lineal INE" or (
                 not _tiene_indicios_recibo_o_ajeno_ine(t)
                 and not es_caratula(t)
