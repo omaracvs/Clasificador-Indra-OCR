@@ -4268,7 +4268,30 @@ def numeros_paginas(indices):
     return ", ".join(str(i + 1) for i in indices) or "—"
 
 
-def reportar_cantidades(destino, seleccion, resultados):
+def reportar_cantidades(destino, seleccion, resultados, un_solo_documento=False):
+    if un_solo_documento:
+        ruta = destino / "REPORTE_POR_CANTIDAD.txt"
+        with ruta.open("w", encoding="utf-8-sig") as informe:
+            informe.write("RESUMEN DE PÁGINAS POR TIPO DE DOCUMENTO\n")
+            for tipo in TIPOS:
+                if tipo not in seleccion:
+                    continue
+                grupos = {}
+                errores = []
+                for nombre, conteos in resultados:
+                    if conteos is None:
+                        errores.append(nombre)
+                    else:
+                        grupos.setdefault(conteos.get(tipo, 0), []).append(nombre)
+                informe.write(f"\n{TIPOS[tipo]}\n")
+                for cantidad, nombres in sorted(grupos.items()):
+                    informe.write(f"{cantidad} página(s) | {len(nombres)} expediente(s)\n")
+                    informe.writelines(f"  {nombre}\n" for nombre in nombres)
+                if errores:
+                    informe.write("Expedientes con error\n")
+                    informe.writelines(f"  {nombre}\n" for nombre in errores)
+        return
+
     for tipo in TIPOS:
         if tipo not in seleccion:
             continue
@@ -4281,7 +4304,7 @@ def reportar_cantidades(destino, seleccion, resultados):
             if conteos is None:
                 errores.append(nombre)
             else:
-                grupos.setdefault(conteos[tipo], []).append(nombre)
+                grupos.setdefault(conteos.get(tipo, 0), []).append(nombre)
         with (carpeta / "REPORTE_POR_CANTIDAD.txt").open("w", encoding="utf-8-sig") as informe:
             informe.write(TIPOS[tipo] + "\n")
             for cantidad, nombres in sorted(grupos.items()):
@@ -5836,6 +5859,8 @@ class App:
             )
             if separados_set:
                 reportar_cantidades(destino, separados_set, resultados)
+            else:
+                reportar_cantidades(destino, seleccion, resultados, un_solo_documento=True)
             if resumen_lista:
                 resumen += "\n" + "\n".join(resumen_lista.splitlines()[:2])
             resumen += f"\nReporte: {reporte}"
