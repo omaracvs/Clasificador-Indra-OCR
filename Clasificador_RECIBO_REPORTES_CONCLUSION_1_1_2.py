@@ -2240,17 +2240,8 @@ def clasificar_pagina(texto, pagina=None):
     except Exception:
         numero_pagina = None
 
-    if es_curp_exacto(t):
-        _, cant, marc = detectar_curp_por_parrafos(t)
-        return "CURP", 100.0, False, f"curp({cant}p,{marc}m)", False
-
-    es_parr, cant, marc = detectar_curp_por_parrafos(t)
-    if es_parr:
-        return "CURP", 100.0, False, f"curp({cant}p,{marc}m)", False
-
-    if es_acta_nacimiento(t):
-        return "ACTA_NACIMIENTO", 0.0, False, "acta de nacimiento", True
-
+    # Prioridad superior para recibo, reporte y acta de conclusión:
+    # evita que se confundan con CURP, INE o formatos técnicos.
     # Los documentos específicos del programa deben resolverse antes de INE
     # y antes de los formatos técnicos que pueden compartir fotografías o datos.
     compacto_reporte = _texto_compacto_cached(texto)[:MAX_CHARS_TOLERANTE]
@@ -2268,6 +2259,17 @@ def clasificar_pagina(texto, pagina=None):
             "MONTOMINISTRADO",
         )
     )
+
+    if es_curp_exacto(t):
+        _, cant, marc = detectar_curp_por_parrafos(t)
+        return "CURP", 100.0, False, f"curp({cant}p,{marc}m)", False
+
+    es_parr, cant, marc = detectar_curp_por_parrafos(t)
+    if es_parr:
+        return "CURP", 100.0, False, f"curp({cant}p,{marc}m)", False
+
+    if es_acta_nacimiento(t):
+        return "ACTA_NACIMIENTO", 0.0, False, "acta de nacimiento", True
 
     tipo_tecnico = detectar_formato_tecnico_2026(texto, numero_pagina)
     if tipo_tecnico is not None:
