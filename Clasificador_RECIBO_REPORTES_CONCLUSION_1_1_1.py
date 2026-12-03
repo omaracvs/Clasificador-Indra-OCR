@@ -2711,6 +2711,14 @@ def analizar_pagina(pagina, num_pag, total_pag, debug=False,
                 "texto": texto_final if texto_final is not None else texto,
                 "preview": t[:300] if debug else ""}
 
+    # Prioridad para el Acta de Conclusión: clasificarla antes de que las
+    # heurísticas generales la confundan con una hoja del expediente técnico.
+    tipo_especial = detectar_recibo_reporte_conclusion(_texto_compacto_cached(texto))
+    if tipo_especial == "ACTA_CONCLUSION":
+        return res("ACTA_CONCLUSION", False,
+                   "Acta de conclusión identificada por sus anclas propias",
+                   texto_final=texto, descartar=True)
+
     etapa("Verificando texto y tipo de documento")
     tipo, conf, dudosa, nota, descartar = clasificar_pagina(t, pagina)
     if (motor_activo and not es_digital
