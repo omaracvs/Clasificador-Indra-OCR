@@ -4646,7 +4646,7 @@ class App:
         self.boton_creditos = tk.Button(
             der_header,
             text="Créditos",
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 7, "bold"),
             bg="#4A1122",
             fg="#FFFFFF",
             activebackground=COLOR_GUINDA_HOVER,
@@ -4664,7 +4664,7 @@ class App:
         contenedor_principal.pack(fill="both", expand=True, padx=12, pady=8)
 
         panel_izquierdo = tk.Frame(
-            contenedor_principal, width=395, bg=COLOR_PANEL, bd=1, relief="groove"
+            contenedor_principal, width=280, bg=COLOR_PANEL, bd=1, relief="groove"
         )
         panel_izquierdo.pack(side="left", fill="y", padx=(0, 8))
         panel_izquierdo.pack_propagate(False)
@@ -4673,60 +4673,35 @@ class App:
         panel_derecho.pack(side="right", fill="both", expand=True)
 
         # ============================================================
-        # 12 Checkboxes en el orden oficial definido + columna JUNTAR
+        # Documento único del clasificador (sin casilla innecesaria).
+        # La categoría queda activa internamente y se muestra como texto.
         # ============================================================
         self.catalogo_ui = [
             ("UI_01_CARATULA_COBI", "CARÁTULA DE DATOS GENERALES DEL COBI", "CARATULA_COBI"),
         ]
+        self.opciones_ui = {}
+        self.casillas = []
+        self.opciones = {t: tk.BooleanVar(value=(t == "CARATULA_COBI")) for t in TIPOS}
+        self.opciones_separar = {t: tk.BooleanVar(value=True) for t in TIPOS}
+        self.crear_un_solo_archivo = tk.BooleanVar(value=False)
+        self.separar_carpetas = tk.BooleanVar(value=True)
 
-        frame_checks = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
+        frame_checks = tk.LabelFrame(
+            panel_izquierdo, text="Documento a extraer",
+            bg=COLOR_PANEL, fg=COLOR_ACENTO, font=("Segoe UI", 7, "bold")
+        )
         frame_checks.pack(fill="x", padx=6, pady=(4, 2))
         frame_checks.columnconfigure(0, weight=1)
 
+        var_ext = tk.BooleanVar(value=True)
+        self.opciones_ui["UI_01_CARATULA_COBI"] = var_ext
         tk.Label(
-            frame_checks, text="Documento a extraer", font=("Segoe UI", 8, "bold"), anchor="w"
-        ).grid(row=0, column=0, sticky="w", pady=(0, 2))
+            frame_checks, text="CARÁTULA DE DATOS GENERALES DEL COBI", font=("Segoe UI", 7, "bold"),
+            anchor="w", justify="left", bg=COLOR_PANEL, fg=COLOR_TEXTO,
+            wraplength=248,
+        ).grid(row=0, column=0, sticky="w", padx=4, pady=3)
 
-        self.opciones_ui = {}
-        self.casillas = []
-
-        # Diccionarios compatibles con el motor base (por defecto crea documentos separados)
-        self.opciones = {t: tk.BooleanVar(value=False) for t in TIPOS}
-        self.opciones_separar = {t: tk.BooleanVar(value=True) for t in TIPOS}
-
-        for fila_idx, (clave_ui, etiqueta, clave_motor) in enumerate(self.catalogo_ui, start=1):
-            var_ext = tk.BooleanVar(value=(clave_motor == "CARATULA_COBI"))
-            self.opciones_ui[clave_ui] = var_ext
-            if clave_motor == "CARATULA_COBI":
-                self.opciones["CARATULA_COBI"].set(True)
-                self.opciones_separar["CARATULA_COBI"].set(True)
-
-            casilla = tk.Checkbutton(
-                frame_checks,
-                text=etiqueta,
-                variable=var_ext,
-                font=("Segoe UI", 8),
-                anchor="w",
-                command=lambda cu=clave_ui, cm=clave_motor: self._on_toggle_doc_ui(cu, cm),
-            )
-            casilla.grid(row=fila_idx, column=0, sticky="w", pady=0)
-            self.casillas.append(casilla)
-
-        fila_todos = len(self.catalogo_ui) + 1
-        self.crear_un_solo_archivo = tk.BooleanVar(value=False)
-        self.separar_carpetas = tk.BooleanVar(value=True)
-        casilla_salida = tk.Checkbutton(
-            frame_checks,
-            text="Crear un solo archivo con los seleccionados",
-            variable=self.crear_un_solo_archivo,
-            font=("Segoe UI", 8, "bold"),
-            anchor="w",
-            command=self._toggle_un_solo_archivo,
-        )
-        casilla_salida.grid(row=fila_todos, column=0, sticky="w", pady=(3, 1))
-        self.casillas.append(casilla_salida)
-
-        # ============================================================
+# ============================================================
         # Botones de selección de carpeta Origen y Salida lado a lado
         # ============================================================
         frame_carpetas = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
