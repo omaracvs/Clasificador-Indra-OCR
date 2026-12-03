@@ -4502,7 +4502,7 @@ class App:
     def __init__(self, ventana):
         self.ventana = ventana
         instalar_menu_contextual_global(self.ventana)
-        self.ventana.title(f"CLASIFICADOR INTEGRAL v{VERSION}")
+        self.ventana.title(f"CLASIFICADOR RECIBO, REPORTES Y CONCLUSIÓN v{VERSION}")
         self.ventana.configure(bg=COLOR_FONDO)
         self.ventana.geometry("960x680")
         self.ventana.minsize(900, 640)
@@ -4634,7 +4634,7 @@ class App:
         izq_header.pack(side="left", fill="y", padx=12)
         tk.Label(
             izq_header,
-            text=f"CLASIFICADOR INTEGRAL v{VERSION}",
+            text=f"CLASIFICADOR RECIBOS v{VERSION}",
             bg=COLOR_GUINDA,
             fg="#FFFFFF",
             font=("Segoe UI", 10, "bold"),
@@ -4646,7 +4646,7 @@ class App:
         self.boton_creditos = tk.Button(
             der_header,
             text="Créditos",
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 7, "bold"),
             bg="#4A1122",
             fg="#FFFFFF",
             activebackground=COLOR_GUINDA_HOVER,
@@ -4664,7 +4664,7 @@ class App:
         contenedor_principal.pack(fill="both", expand=True, padx=12, pady=8)
 
         panel_izquierdo = tk.Frame(
-            contenedor_principal, width=395, bg=COLOR_PANEL, bd=1, relief="groove"
+            contenedor_principal, width=280, bg=COLOR_PANEL, bd=1, relief="groove"
         )
         panel_izquierdo.pack(side="left", fill="y", padx=(0, 8))
         panel_izquierdo.pack_propagate(False)
@@ -4673,55 +4673,25 @@ class App:
         panel_derecho.pack(side="right", fill="both", expand=True)
 
         # ============================================================
-        # Módulo independiente: RECIBO, REPORTES Y CONCLUSIÓN
+        # Clasificador dedicado a RECIBO, REPORTES Y CONCLUSIÓN.
+        # La categoría permanece activa; no requiere checkbox.
         # ============================================================
-        self.catalogo_ui = [
-            ("UI_12_RECIBO_REP_CONC", "RECIBO, REPORTES Y CONCLUSIÓN", "RECIBO_REP_CONC"),
-        ]
+        self.casillas = []
+        self.separar_carpetas = tk.BooleanVar(value=True)
+        self.opciones = {t: tk.BooleanVar(value=(t == "RECIBO_REP_CONC")) for t in TIPOS}
+        self.opciones_separar = {t: tk.BooleanVar(value=(t == "RECIBO_REP_CONC")) for t in TIPOS}
 
         frame_checks = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
         frame_checks.pack(fill="x", padx=6, pady=(4, 2))
-        frame_checks.columnconfigure(0, weight=1)
-
         tk.Label(
-            frame_checks, text="Documentos a extraer", font=("Segoe UI", 8, "bold"), anchor="w"
-        ).grid(row=0, column=0, sticky="w", pady=(0, 2))
-
-        self.opciones_ui = {}
-        self.casillas = []
-
-        # Diccionarios compatibles con el motor base (por defecto crea documentos separados)
-        self.opciones = {t: tk.BooleanVar(value=(t == "RECIBO_REP_CONC")) for t in TIPOS}
-        self.opciones_separar = {t: tk.BooleanVar(value=True) for t in TIPOS}
-
-        for fila_idx, (clave_ui, etiqueta, clave_motor) in enumerate(self.catalogo_ui, start=1):
-            var_ext = tk.BooleanVar(value=True)
-            self.opciones_ui[clave_ui] = var_ext
-
-            casilla = tk.Checkbutton(
-                frame_checks,
-                text=etiqueta,
-                variable=var_ext,
-                font=("Segoe UI", 8),
-                anchor="w",
-                command=lambda cu=clave_ui, cm=clave_motor: self._on_toggle_doc_ui(cu, cm),
-            )
-            casilla.grid(row=fila_idx, column=0, sticky="w", pady=0)
-            self.casillas.append(casilla)
-
-        fila_todos = len(self.catalogo_ui) + 1
-        self.crear_un_solo_archivo = tk.BooleanVar(value=False)
-        self.separar_carpetas = tk.BooleanVar(value=True)
-        casilla_salida = tk.Checkbutton(
             frame_checks,
-            text="Crear un solo archivo con los seleccionados",
-            variable=self.crear_un_solo_archivo,
-            font=("Segoe UI", 8, "bold"),
+            text="Documento a extraer: RECIBO, REPORTES Y CONCLUSIÓN",
+            font=("Segoe UI", 7, "bold"),
             anchor="w",
-            command=self._toggle_un_solo_archivo,
-        )
-        casilla_salida.grid(row=fila_todos, column=0, sticky="w", pady=(3, 1))
-        self.casillas.append(casilla_salida)
+            bg=COLOR_PANEL,
+            fg=COLOR_TEXTO,
+            wraplength=260,
+        ).pack(anchor="w", pady=(0, 2))
 
         # ============================================================
         # Botones de selección de carpeta Origen y Salida lado a lado
@@ -4736,8 +4706,8 @@ class App:
         self.boton_origen = tk.Button(
             col_origen,
             text="SELECCIONAR\nCARPETA ORIGEN",
-            font=("Segoe UI", 8, "bold"),
-            width=18,
+            font=("Segoe UI", 7, "bold"),
+            width=14,
             height=2,
             justify="center",
             command=self.seleccionar_origen,
@@ -4750,7 +4720,7 @@ class App:
             height=7,
             anchor="n",
             justify="center",
-            wraplength=175,
+            wraplength=120,
         )
         self.etiqueta_origen.pack(fill="x", pady=(2, 0))
 
@@ -4759,8 +4729,8 @@ class App:
         self.boton_salida = tk.Button(
             col_salida,
             text="SELECCIONAR\nCARPETA SALIDA",
-            font=("Segoe UI", 8, "bold"),
-            width=18,
+            font=("Segoe UI", 7, "bold"),
+            width=14,
             height=2,
             justify="center",
             command=self.seleccionar_salida,
@@ -4773,7 +4743,7 @@ class App:
             height=7,
             anchor="n",
             justify="center",
-            wraplength=175,
+            wraplength=120,
         )
         self.etiqueta_salida.pack(fill="x", pady=(2, 0))
 
@@ -4790,14 +4760,14 @@ class App:
             text="Procesar folios de mi lista (Drag & Drop / Selección / Listado)",
             bg=COLOR_PANEL,
             fg=COLOR_ACENTO,
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 7, "bold"),
         )
         frame_lista.pack(fill="x", padx=6, pady=(4, 3))
 
         self.check_lista = tk.Checkbutton(
             frame_lista,
             text="Procesar solo los folios de mi lista",
-            font=("Segoe UI", 8),
+            font=("Segoe UI", 7),
             variable=self.usar_lista,
             command=self.estado_filtro,
         )
@@ -4810,7 +4780,7 @@ class App:
         self.boton_lista = tk.Button(
             fila_btns_lista,
             text="Editar listado (0)",
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 7, "bold"),
             command=self.editar_lista,
         )
         self.boton_lista.pack(side="left", fill="x", expand=True, padx=(0, 3))
@@ -4818,7 +4788,7 @@ class App:
         self.boton_sel_pdfs = tk.Button(
             fila_btns_lista,
             text="Seleccionar PDFs",
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 7, "bold"),
             command=self.seleccionar_pdfs_directo,
         )
         self.boton_sel_pdfs.pack(side="left", padx=(0, 3))
@@ -4826,7 +4796,7 @@ class App:
         self.boton_limpiar_lista = tk.Button(
             fila_btns_lista,
             text="Limpiar",
-            font=("Segoe UI", 8),
+            font=("Segoe UI", 7),
             command=self.limpiar_lista_folios,
         )
         self.boton_limpiar_lista.pack(side="left")
@@ -4865,14 +4835,14 @@ class App:
         frame_cores = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
         frame_cores.pack(fill="x", padx=6, pady=(2, 1))
         tk.Label(
-            frame_cores, text="Núcleos OCR:", font=("Segoe UI", 8, "bold")
+            frame_cores, text="Núcleos OCR:", font=("Segoe UI", 7, "bold")
         ).pack(side="left", padx=(0, 4))
         self.var_cores = tk.IntVar(value=N_CORES_DEFECTO)
         self.combo_cores = ttk.Combobox(
             frame_cores,
             textvariable=self.var_cores,
             values=list(range(1, N_CORES_MAX + 1)),
-            font=("Segoe UI", 8),
+            font=("Segoe UI", 7),
             width=3,
             state="readonly",
         )
@@ -4894,14 +4864,14 @@ class App:
             panel_izquierdo,
             text="Modo diagnóstico (preview OCR en páginas OTRO/REVISAR)",
             variable=self.debug,
-            font=("Segoe UI", 8),
+            font=("Segoe UI", 7),
         )
         casilla_debug.pack(pady=(1, 1))
         self.casillas.append(casilla_debug)
 
         # Barra de progreso general + estado por núcleo
         self.progreso = ttk.Progressbar(
-            panel_izquierdo, orient="horizontal", mode="determinate", length=375
+            panel_izquierdo, orient="horizontal", mode="determinate", length=262
         )
         self.progreso.pack(fill="x", padx=6, pady=(2, 1))
 
@@ -4911,7 +4881,7 @@ class App:
             font=("Segoe UI", 7),
             height=2,
             justify="center",
-            wraplength=375,
+            wraplength=262,
         )
         self.etiqueta_progreso.pack(pady=0)
 
@@ -4920,7 +4890,7 @@ class App:
             text="Núcleos OCR: listos",
             font=("Consolas", 7),
             justify="center",
-            wraplength=375,
+            wraplength=262,
         )
         self.etiqueta_detalle_nucleos.pack(pady=(0, 2))
 
@@ -4933,10 +4903,10 @@ class App:
         self.boton_procesar = tk.Button(
             fila_ctrl,
             text="INICIAR\nPROCESO\n▶",
-            font=("Segoe UI", 9, "bold"),
+            font=("Segoe UI", 7, "bold"),
             bg=COLOR_EXITO,
             fg="white",
-            height=4,
+            height=3,
             justify="center",
             command=self.iniciar,
         )
@@ -4945,10 +4915,10 @@ class App:
         self.boton_detener = tk.Button(
             fila_ctrl,
             text="DETENER\nPROCESO\n■",
-            font=("Segoe UI", 9, "bold"),
+            font=("Segoe UI", 7, "bold"),
             bg=COLOR_ALERTA,
             fg="white",
-            height=4,
+            height=3,
             justify="center",
             command=self.detener_proceso,
             state="disabled",
@@ -4958,10 +4928,10 @@ class App:
         self.boton_pausa = tk.Button(
             fila_ctrl,
             text="PAUSAR\nPROCESO\n❚❚",
-            font=("Segoe UI", 9, "bold"),
+            font=("Segoe UI", 7, "bold"),
             bg="#B26A00",
             fg="white",
-            height=4,
+            height=3,
             justify="center",
             command=self.pausar_proceso,
             state="disabled",
@@ -4974,12 +4944,12 @@ class App:
         cabecera_log = tk.Frame(panel_derecho, bg=COLOR_FONDO)
         cabecera_log.pack(fill="x", pady=(1, 3))
         tk.Label(
-            cabecera_log, text="Registro de análisis", font=("Segoe UI", 9, "bold")
+            cabecera_log, text="Registro de análisis", font=("Segoe UI", 7, "bold")
         ).pack(side="left", padx=(2, 8))
         self.boton_copiar_log = tk.Button(
             cabecera_log,
             text="Copiar registro",
-            font=("Segoe UI", 8, "bold"),
+            font=("Segoe UI", 7, "bold"),
             command=self.copiar_registro,
         )
         self.boton_copiar_log.pack(side="right")
@@ -4989,7 +4959,7 @@ class App:
         sb = tk.Scrollbar(marco)
         sb.pack(side="right", fill="y")
         self.log_text = tk.Text(
-            marco, height=22, width=33,
+            marco, height=18, width=30,
             font=("Consolas", 7),
             bg=COLOR_LOG, fg=COLOR_TEXTO,
             insertbackground="#BC955C",
@@ -5005,6 +4975,11 @@ class App:
         self._aplicar_icono_ventana(self.ventana)
         self.ventana.after(50, lambda: self._aplicar_icono_ventana(self.ventana))
         self.ventana.after(100, self.procesar_cola)
+
+        # Geometría compacta igual a la del clasificador INE.
+        self.ventana.update_idletasks()
+        self.ventana.geometry("605x518")
+        self.ventana.minsize(605, 518)
 
     # ============================================================
     # Ícono institucional manos-corazón en todas las ventanas
@@ -5083,7 +5058,7 @@ class App:
                     elif clase == "Label":
                         fondo = hijo.master.cget("bg") or COLOR_FONDO
                         texto = hijo.cget("text")
-                        if texto.startswith("CLASIFICADOR INTEGRAL"):
+                        if texto.startswith("CLASIFICADOR RECIBOS"):
                             hijo.configure(
                                 bg=COLOR_GUINDA, fg="#FFFFFF", font=("Segoe UI", 10, "bold")
                             )
@@ -5151,33 +5126,6 @@ class App:
         self.boton_limpiar_lista.configure(bg="#3D2A31", activebackground=COLOR_GUINDA_HOVER)
         self.boton_copiar_log.configure(bg="#3D2A31", activebackground=COLOR_GUINDA_HOVER)
         self.boton_creditos.configure(bg="#4A1122", activebackground=COLOR_GUINDA_HOVER)
-
-    # ============================================================
-    # Sincronización de los 12 Checkboxes + modo archivo único / separado
-    # ============================================================
-    def _on_toggle_doc_ui(self, clave_ui, clave_motor):
-        if self.procesando:
-            return
-        activo = self.opciones_ui[clave_ui].get()
-        separar = not self.crear_un_solo_archivo.get()
-
-        if clave_motor is not None and clave_motor in self.opciones:
-            self.opciones[clave_motor].set(activo)
-            self.opciones_separar[clave_motor].set(activo and separar)
-            if clave_motor == "RECIBO":
-                self.opciones["VECINDAD"].set(activo)
-                self.opciones_separar["VECINDAD"].set(activo and separar)
-
-    def _toggle_un_solo_archivo(self):
-        un_solo_archivo = self.crear_un_solo_archivo.get()
-        separar = not un_solo_archivo
-        self.separar_carpetas.set(separar)
-        for clave_ui, _, clave_motor in self.catalogo_ui:
-            activo = self.opciones_ui[clave_ui].get()
-            if clave_motor is not None and clave_motor in self.opciones_separar:
-                self.opciones_separar[clave_motor].set(activo and separar)
-                if clave_motor == "RECIBO":
-                    self.opciones_separar["VECINDAD"].set(activo and separar)
 
     # ============================================================
     # Ventana de Créditos con ícono manos-corazón
@@ -5589,25 +5537,9 @@ class App:
             )
             return
 
-        marcados_ui = [cu for cu, _, _ in self.catalogo_ui if self.opciones_ui[cu].get()]
-        if not marcados_ui:
-            messagebox.showwarning("Documentos", "Marque al menos un tipo de documento.")
-            return
-
-        seleccion = frozenset(tipo for tipo, var in self.opciones.items() if var.get())
-        pendientes_ui = [
-            etq
-            for cu, etq, cm in self.catalogo_ui
-            if self.opciones_ui[cu].get() and cm is None
-        ]
-        if not seleccion and pendientes_ui:
-            messagebox.showinfo(
-                "Rubros en preparación",
-                "Los rubros seleccionados están preparados en la interfaz y pendientes de enlace de extracción:\n• "
-                + "\n• ".join(pendientes_ui)
-                + "\n\nActive al menos uno de los documentos operativos (Solicitud, INE, CURP, Acta de nacimiento, Comprobantes o Carta compromiso).",
-            )
-            return
+        # La categoría es fija: no depende de casillas seleccionables.
+        seleccion = frozenset({"RECIBO_REP_CONC"})
+        pendientes_ui = []
 
         archivos = self.obtener_pdfs()
         resumen_lista = ""
