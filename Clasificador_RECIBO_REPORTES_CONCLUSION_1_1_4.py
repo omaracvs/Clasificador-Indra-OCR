@@ -4784,10 +4784,6 @@ class App:
         self._ico_temp_path = None
         self._aplicar_icono_ventana(self.ventana)
 
-        # Geometría con espacio vertical suficiente para rutas largas, avances y botones cuadrados
-        self.ventana.geometry("820x875")
-        self.ventana.minsize(780, 850)
-
         # Encabezado institucional superior: Título a la izquierda + Subtítulo dorado y botón Créditos a la derecha
         encabezado = tk.Frame(self.ventana, bg=COLOR_GUINDA, height=54)
         encabezado.pack(fill="x")
