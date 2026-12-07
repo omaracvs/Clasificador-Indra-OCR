@@ -4540,7 +4540,6 @@ class App:
         self.ventana.title(f"CLASIFICADOR SOLICITUD v{VERSION}")
         self.ventana.configure(bg=COLOR_FONDO)
         self.ventana.geometry("745x630")
-        self.ventana.minsize(780, 550)
 
         self.carpeta_origen = None
         self.carpeta_salida = None
