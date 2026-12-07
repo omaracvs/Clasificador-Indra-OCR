@@ -4697,8 +4697,8 @@ class App:
         instalar_menu_contextual_global(self.ventana)
         self.ventana.title(f"CLASIFICADOR RECIBO, REPORTES Y CONCLUSIÓN v{VERSION}")
         self.ventana.configure(bg=COLOR_FONDO)
-        self.ventana.geometry("960x680")
-        self.ventana.minsize(900, 640)
+        self.ventana.geometry("745x630")
+        self.ventana.minsize(605, 518)
 
         self.carpeta_origen = None
         self.carpeta_salida = None
@@ -5002,7 +5002,7 @@ class App:
             relief="groove",
             bd=1,
             height=2,
-            wraplength=365,
+            wraplength=253,
             justify="center",
         )
         self.zona_drop.pack(fill="x", padx=4, pady=(0, 4))
@@ -5092,7 +5092,7 @@ class App:
         self.etiqueta_detalle_nucleos.pack(pady=(0, 2))
 
         fila_ctrl = tk.Frame(panel_izquierdo, bg=COLOR_PANEL)
-        fila_ctrl.pack(fill="x", padx=12, pady=(6, 10))
+        fila_ctrl.pack(fill="x", padx=6, pady=(6, 8))
         fila_ctrl.columnconfigure(0, weight=1, uniform="accion_btns")
         fila_ctrl.columnconfigure(1, weight=1, uniform="accion_btns")
         fila_ctrl.columnconfigure(2, weight=1, uniform="accion_btns")
