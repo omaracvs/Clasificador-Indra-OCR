@@ -4809,7 +4809,7 @@ class App:
         self.boton_creditos = tk.Button(
             der_header,
             text="Créditos",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 8, "bold"),
             bg="#4A1122",
             fg="#FFFFFF",
             activebackground=COLOR_GUINDA_HOVER,
@@ -5146,7 +5146,7 @@ class App:
         self.boton_copiar_log = tk.Button(
             cabecera_log,
             text="Copiar registro",
-            font=("Segoe UI", 7, "bold"),
+            font=("Segoe UI", 8, "bold"),
             command=self.copiar_registro,
         )
         self.boton_copiar_log.pack(side="right")
