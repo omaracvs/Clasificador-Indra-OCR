@@ -4954,7 +4954,7 @@ class App:
         sb = tk.Scrollbar(marco)
         sb.pack(side="right", fill="y")
         self.log_text = tk.Text(
-            marco, height=22, width=33,
+            marco, height=18, width=30,
             font=("Consolas", 7),
             bg=COLOR_LOG, fg=COLOR_TEXTO,
             insertbackground="#BC955C",
