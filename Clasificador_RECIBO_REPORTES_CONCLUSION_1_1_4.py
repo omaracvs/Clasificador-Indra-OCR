@@ -5137,7 +5137,7 @@ class App:
         cabecera_log = tk.Frame(panel_derecho, bg=COLOR_FONDO)
         cabecera_log.pack(fill="x", pady=(1, 3))
         tk.Label(
-            cabecera_log, text="Registro de análisis", font=("Segoe UI", 7, "bold")
+            cabecera_log, text="Registro de análisis", font=("Segoe UI", 9, "bold")
         ).pack(side="left", padx=(2, 8))
         self.boton_copiar_log = tk.Button(
             cabecera_log,
