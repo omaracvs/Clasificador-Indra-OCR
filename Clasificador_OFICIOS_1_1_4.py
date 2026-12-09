@@ -4131,8 +4131,8 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
 
                 nota = resultado.get("nota", "") if tipo == resultado["tipo"] else ""
                 etiqueta_nota = _formatear_nota_log(tipo, nota, resultado.get("dudosa", False))
-                nombre_tipo = "Acta de nacimiento" if tipo == "ACTA_NACIMIENTO" else TIPOS.get(tipo, tipo)
-                log(f"      · {nombre_tipo}")
+                nombre_tipo = "Acta de nacimiento" if tipo == "ACTA_NACIMIENTO" else TIPOS.get(tipo, tipo.replace("_", " "))
+                log(f"      · Pág. {i+1}: {nombre_tipo}")
                 if diagnostico and (tipo in TIPOS_NO_EXTRAIBLES or tipo in {"OTRO", "REVISAR"}):
                     vista = resultado.get("preview", "")
                     if vista:
