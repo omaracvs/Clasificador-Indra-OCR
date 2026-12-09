@@ -2828,6 +2828,7 @@ def _analizar_paginas_por_orden(ruta, n_paginas, diagnostico, stop_event,
     buscar_actas = "ACTA" in seleccion
     solo_actas = seleccion == {"ACTA"}
     solo_solicitud = seleccion == {"SOLICITUD"}
+    solo_caratula = seleccion == {"CARATULA_COBI"}
 
     _tls = threading.local()
 
@@ -2897,7 +2898,9 @@ def _analizar_paginas_por_orden(ruta, n_paginas, diagnostico, stop_event,
     proximas = siguiente = 0
     pendientes = {}
     terminadas = {}
-    max_hilos = 1 if solo_solicitud else min(
+    # En el modo exclusivo de carátula se procesa en orden y sin páginas
+    # adelantadas: al localizar la primera, el corte temprano es inmediato.
+    max_hilos = 1 if (solo_solicitud or solo_caratula) else min(
         n_paginas, N_CORES_MAX if callable(n_workers) else max(1, n_workers))
     with ThreadPoolExecutor(max_workers=max(1, max_hilos)) as ex:
         try:
@@ -4736,7 +4739,7 @@ class App:
         izq_header.pack(side="left", fill="y", padx=12)
         tk.Label(
             izq_header,
-            text=f"CLASIFICADOR INTEGRAL v{VERSION}",
+            text=f"CLASIFICADOR CARÁTULA DE PROYECTO v{VERSION}",
             bg=COLOR_GUINDA,
             fg="#FFFFFF",
             font=("Segoe UI", 10, "bold"),
