@@ -3407,7 +3407,7 @@ def leer_zonas(pagina, motor):
     return _ocr_indra(binaria, motor)
 
 
-VERSION = "1.1.5"
+VERSION = "1.1.4"
 NOMBRE_CARPETA_SALIDA = "OFICIOS"
 
 
