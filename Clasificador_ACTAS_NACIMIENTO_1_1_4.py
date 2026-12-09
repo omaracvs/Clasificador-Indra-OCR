@@ -1851,10 +1851,10 @@ def es_acta_nacimiento(texto):
     cab = _PATRON_COMPACTO.sub("", normalizar(" ".join(texto.splitlines()[:24])))
     zona_titulo = cab[:2200] if cab else comp[:2200]
     titulos_acta = (
-        "ACTA DE NACIMIENTO", "EXTRACTO DE NACIMIENTO",
-        "PARTIDA DE NACIMIENTO", "HOJA ESPECIAL PARA CERTIFICACION",
-        "CERTIFICACION EN EXTRACTO", "CERTIFICACION, EN EXTRACTO",
-        "COPIA CERTIFICADA DEL ACTA", "2A COPIA DEL ACTA",
+        "ACTADENACIMIENTO", "EXTRACTODENACIMIENTO",
+        "PARTIDADENACIMIENTO", "HOJAESPECIALPARACERTIFICACION",
+        "CERTIFICACIONENEXTRACTO", "COPIACERTIFICADADELACTA",
+        "2ACOPIADELACTA",
     )
     if any(t in zona_titulo for t in titulos_acta):
         return True
