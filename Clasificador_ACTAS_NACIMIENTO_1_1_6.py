@@ -4455,7 +4455,7 @@ class App:
         izq_header.pack(side="left", fill="y", padx=12)
         tk.Label(
             izq_header,
-            text=f"CLASIFICADOR INTEGRAL v{VERSION}",
+            text=f"CLASIFICADOR DE ACTAS DE NACIMIENTO v{VERSION}",
             bg=COLOR_GUINDA,
             fg="#FFFFFF",
             font=("Segoe UI", 10, "bold"),
