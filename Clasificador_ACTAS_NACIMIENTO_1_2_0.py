@@ -2119,9 +2119,21 @@ def _anclas_historicas_acta(texto):
         return True
     if estructura >= 3 and autoridad and nacimiento:
         return True
+
+    # Machote fiscal histórico poblano (VPC-009): combinación muy específica
+    # de derechos del Registro Civil y referencias al Código Civil.
+    formato_pago_historico = (
+        "DERECHOSDELREGISTROCIVIL" in comp
+        and "VPC009" in comp
+        and "CODIGOCIVIL" in comp
+        and bool(re.search(r"ARTICULOS?54Y59", comp))
+    )
+    if formato_pago_historico:
+        return True
+
     identificador_antiguo = bool(re.search(
-        r"CRIP|0[12][0-9]{6,7}|A[0-9]{2}[0-9]{6,7}|"
-        r"ARTICULOS?(?:848Y849|54Y59)",
+        r"CRIP|0[12][0-9]{6,7}|A[0-9]{2}[0-9]{6,7}|VPC009|"
+        r"ARTICULOS?(?:848Y849|54Y59|31Y37)",
         comp
     ))
     if autoridad and nacimiento and asiento and (estructura >= 1 or identificador_antiguo):
