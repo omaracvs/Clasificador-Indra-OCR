@@ -2137,19 +2137,43 @@ def detectar_oficio_2026(texto):
     if validacion and unidad:
         return "VALIDACION_PROYECTO"
 
-    # Oficio de aprobación: tolera OCR imperfecto en el encabezado, pero
-    # requiere además una frase resolutiva de aprobación.
+    # Viabilidad técnica: documento administrativo formal, distinto de la
+    # validación de proyecto. Se reconoce por título + dictamen + unidad técnica.
+    titulo_viabilidad = contiene_tolerante(comp, "VIABILIDADTECNICA", 3)
+    dictamen_viabilidad = (
+        contiene_tolerante(comp, "SEDETERMINALAVIABILIDADTECNICA", 4)
+        or contiene_tolerante(comp, "DETERMINALAVIABILIDADTECNICA", 4)
+        or contiene_tolerante(comp, "EXPEDIENTETECNICO", 3)
+    )
+    unidad_tecnica = (
+        contiene_tolerante(comp, "DEPARTAMENTODEANALISISYVALIDACION", 4)
+        or contiene_tolerante(comp, "CONTROLAADMINISTRATIVODOCUMENTAL", 4)
+        or contiene_tolerante(comp, "DIRECTORDECONTROLAADMINISTRATIVODOCUMENTAL", 4)
+        or contiene_tolerante(comp, "CGDCTS", 3)
+    )
+    if titulo_viabilidad and dictamen_viabilidad and unidad_tecnica:
+        return "VIABILIDAD_TECNICA"
+
+    # Oficio de aprobación: el ejemplo real no trae un título "Oficio de
+    # aprobación"; usa "Oficio Núm." y la resolución "se APRUEBA el proyecto".
     titulo_aprobacion = any(contiene_tolerante(comp, x, 3) for x in (
         "APROBACIONDEPROYECTO", "APROBACIONDELPROYECTO",
-        "OFICIODEAPROBACION", "APROBACIONDELAOBRA"
+        "OFICIODEAPROBACION", "APROBACIONDELAOBRA",
+        "OFICIONUM", "OFICIONUMERO"
     ))
     resolucion = any(contiene_tolerante(comp, x, 4) for x in (
         "SEAPRUEBAELPROYECTOSOLICITADO",
         "SEAPRUEBAELPROYECTO",
+        "SEAPRUEBAELPROYECTOPORLACANTIDAD",
         "HASIDOAPROBADOELPROYECTO",
         "APROBACIONDELPROYECTOSOLICITADO"
     ))
-    if titulo_aprobacion and resolucion:
+    anclas_aprobacion = (
+        contiene_tolerante(comp, "COORDINADORGENERALDEDELEGACIONESYPARTICIPACION", 5)
+        or contiene_tolerante(comp, "SECRETARIADEBIENESTAR", 3)
+    )
+    programa_obra = contiene_tolerante(comp, "PROGRAMADEOBRACOMUNITARIA", 3)
+    if titulo_aprobacion and resolucion and anclas_aprobacion and programa_obra:
         return "OFICIO_APROBACION"
 
     # Memorándums y oficios de trámite presupuestal. Se acepta que el OCR
@@ -2571,7 +2595,7 @@ def ocr_por_bloques(gris, filas=2, cols=2, solape=0.10, motor=None):
 def _clasificar_rapido(texto, pagina):
     t = _normalizar_texto_cached(texto)
     tipo, _, _, _, descartar = clasificar_pagina(t, pagina)
-    return (tipo in ("SOLICITUD", "CURP", "INE", "OFICIO_MEMORANDUM", "VALIDACION_PROYECTO", "OFICIO_APROBACION") or tipo in PROVEEDORES) and not descartar
+    return (tipo in ("SOLICITUD", "CURP", "INE", "OFICIO_MEMORANDUM", "VALIDACION_PROYECTO", "OFICIO_APROBACION", "VIABILIDAD_TECNICA") or tipo in PROVEEDORES) and not descartar
 
 
 def lectura_reforzada(pagina, texto_base, stop_event=None, motor=None):
@@ -3383,7 +3407,7 @@ def leer_zonas(pagina, motor):
     return _ocr_indra(binaria, motor)
 
 
-VERSION = "1.1.4"
+VERSION = "1.1.5"
 NOMBRE_CARPETA_SALIDA = "OFICIOS"
 
 
@@ -3509,7 +3533,7 @@ TIPOS_NO_EXTRAIBLES = frozenset({
     "RECIBO_CFE_TELMEX", "CONSTANCIA_SAT",
     "ACTA_CONFORMACION", "LISTA_ASISTENCIA", "FORMATO_OBSERVACIONES",
     "EVIDENCIA_FOTOGRAFICA", "OFICIO_MEMORANDUM", "VALIDACION_PROYECTO",
-    "CARATULA_PROYECTO", "OFICIO_APROBACION", "PRESUPUESTO_DETALLADO",
+    "CARATULA_PROYECTO", "OFICIO_APROBACION", "VIABILIDAD_TECNICA", "PRESUPUESTO_DETALLADO",
     "NUMEROS_GENERADORES", "CROQUIS_PROYECTO", "CALENDARIO_EJECUCION",
     "RECIBO_AYUDA_SOCIAL", "REPORTE_AVANCE", "ACTA_CONCLUSION",
     "COTIZACION", "CEDULA_PROFESIONAL",
@@ -4102,7 +4126,7 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
                               "CROQUIS_PROYECTO", "PRESUPUESTO_DETALLADO",
                               "NUMEROS_GENERADORES", "CALENDARIO_EJECUCION"} and "EXPEDIENTE_TECNICO" in seleccion:
                     tipo = "EXPEDIENTE_TECNICO"
-                elif tipo in {"OFICIO_MEMORANDUM", "VALIDACION_PROYECTO", "OFICIO_APROBACION"} and "OFICIOS" in seleccion:
+                elif tipo in {"OFICIO_MEMORANDUM", "VALIDACION_PROYECTO", "OFICIO_APROBACION", "VIABILIDAD_TECNICA"} and "OFICIOS" in seleccion:
                     tipo = "OFICIOS"
                 elif tipo in {"PRESUPUESTO_DETALLADO", "NUMEROS_GENERADORES", "CROQUIS_PROYECTO", "CALENDARIO_EJECUCION"} and "EXPEDIENTE_TECNICO" in seleccion:
                     tipo = "EXPEDIENTE_TECNICO"
@@ -4197,7 +4221,7 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
         for tipo, indices in hojas.items():
             if tipo not in separados_set or not indices:
                 continue
-            carpeta = destino / CARPETAS[tipo]
+            carpeta = destino if tipo == "OFICIOS" else destino / CARPETAS[tipo]
             # INE, CURP, Actas de nacimiento y Comprobantes de domicilio se ordenan por expediente:
             # menos de 5 páginas (MENOS_DE_5) o más de 5 páginas (MAS_DE_5).
             # Exactamente 5 permanece directamente dentro de la carpeta de categoría.
