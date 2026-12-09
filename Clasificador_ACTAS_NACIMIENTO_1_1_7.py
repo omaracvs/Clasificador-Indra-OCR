@@ -3472,7 +3472,13 @@ def analizar_acta(pagina, motor, estado, stop_event=None, texto_inicial=None):
         return stop_event is not None and stop_event.is_set()
 
     codigo_registro = False
-    codigos_leidos = not parado() and pista and (_TIENE_CV2 or _TIENE_PYZBAR)
+    compacto_inicial = _PATRON_COMPACTO.sub("", normalizar(texto))
+    hay_pista_registral = pista or any(
+        marca in compacto_inicial
+        for marca in ("REGISTROCIVIL", "IDENTIFICADORELECTRON", "ENTIDADDEREGISTRO",
+                      "ACTADENACIM", "NACIMIENTODE", "CURP", "OFICIALIA")
+    )
+    codigos_leidos = not parado() and hay_pista_registral and (_TIENE_CV2 or _TIENE_PYZBAR)
     if codigos_leidos:
         estado("Leyendo códigos de la posible acta")
         codigo_registro = any(tipo == "ACTA" for tipo, _ in codigos_pagina(pagina))
@@ -3656,6 +3662,8 @@ def _nombre_documento_ajeno(texto):
         return "CURP"
     if _evidencia_cfe_independiente(t) or es_recibo_cfe(t) or es_recibo_telmex(t):
         return "Recibo de luz o teléfono"
+    if clasificar_comprobante(t) or es_ticket_pago_cfe(t):
+        return "Comprobante de domicilio o pago"
     if es_recibo_predial(t):
         return "Recibo predial"
     if es_constancia_domicilio_municipal(t):
@@ -3678,6 +3686,12 @@ def _nombre_documento_ajeno(texto):
         return "Documento del programa"
     if es_cotizacion(t):
         return "Cotización"
+    if "OFICIO" in comp and any(m in comp for m in ("ASUNTO", "PRESENTE", "SECRETARIA", "DIRECCION")):
+        return "Oficio"
+    if "REPORTEDEAVANCEFISICOFINANCIERO" in comp:
+        return "Reporte de avance físico financiero"
+    if "RECIBODEENTREGADEAYUDASOCIAL" in comp:
+        return "Recibo de entrega de ayuda social"
     return "Documento ajeno no identificado"
 
 
