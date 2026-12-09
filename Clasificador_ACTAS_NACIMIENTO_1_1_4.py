@@ -3297,7 +3297,7 @@ _VETOS_ACTA = re.compile(
     r"CEDULAPROFESIONAL|DIRECCIONGENERALDEPROFESIONES|"
     r"ACTADE(?:LA)?CONFORMACION|RECIBODE(?:PAGO|SERVICIO|ENTREGA)|FACTURA(?:ELECTRONICA)?"
 )
-_TITULO_ACTA = re.compile(r"(?:A[CT]TA|EXTRAC[T7]O)D[E3][NS]A[CG]IM[IL1]E[NM][T7][O0]")
+_TITULO_ACTA = re.compile(r"(?:A[CT]TA|EXTRAC[T7]O|PARTIDA)D[E3][NS]A[CG]IM[IL1]E[NM][T7][O0]")
 
 
 def evaluar_acta(texto, codigo_registro=False):
@@ -3315,7 +3315,7 @@ def evaluar_acta(texto, codigo_registro=False):
     if not titulo:
         titulo = any(len(linea) <= 55 and any(
             contiene_tolerante(_PATRON_COMPACTO.sub("", linea), patron, 2)
-            for patron in ("ACTADENACIMIENTO", "EXTRACTODENACIMIENTO")
+            for patron in ("ACTADENACIMIENTO", "EXTRACTODENACIMIENTO", "PARTIDADENACIMIENTO")
         ) for linea in lineas[:24])
     hecho = bool(re.search(
         r"NACIM|DIOALUZ|FUEPRESENTAD[OA]|PRESENTAD[OA]ANTE(?:EL)?REGISTRO|"
