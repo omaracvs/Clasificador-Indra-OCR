@@ -3129,7 +3129,7 @@ def leer_zonas(pagina, motor):
     return _ocr_indra(binaria, motor)
 
 
-VERSION = "1.1.5"
+VERSION = "1.1.6"
 NOMBRE_CARPETA_SALIDA = "ACTAS DE NACIMIENTO"
 
 
@@ -3337,7 +3337,7 @@ def evaluar_acta(texto, codigo_registro=False):
             or (registro and identidad and hecho and len(grupos) >= 3)
             or ({"autoridad", "registro", "familia"} <= grupos and hecho)
             or inscripcion_antigua or formato_filiacion
-            or (codigo_registro and ((titulo and registro) or (registro and hecho and identidad))):
+            or (codigo_registro and ((titulo and registro) or (registro and hecho and identidad)))):
         return "ACTA", True
     if titulo or (grupos and hecho) or (registro and identidad) or len(grupos) >= 2:
         return "REVISAR", True
