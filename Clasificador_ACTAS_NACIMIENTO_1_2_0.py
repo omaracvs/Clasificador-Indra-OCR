@@ -1857,6 +1857,47 @@ def _leer_indicios_codificados(pagina):
                     imagenes_auxiliares.append(otsu)
                 except Exception:
                     pass
+
+                # QR en posiciones habituales de actas SID. Se conservan también
+                # la página completa y sus variantes para no depender de una plantilla.
+                try:
+                    rect = pagina.rect
+                    regiones_qr = (
+                        fitz.Rect(rect.width * .52, rect.height * .015,
+                                  rect.width * .995, rect.height * .43),
+                        fitz.Rect(rect.width * .005, rect.height * .54,
+                                  rect.width * .49, rect.height * .995),
+                    )
+                    for region_qr in regiones_qr:
+                        pix_roi = pagina.get_pixmap(
+                            dpi=400, clip=region_qr,
+                            colorspace=fitz.csGRAY, alpha=False
+                        )
+                        roi = _np.frombuffer(pix_roi.samples, dtype=_np.uint8).reshape(
+                            pix_roi.height, pix_roi.width
+                        )
+                        ampliada = _cv2.resize(
+                            roi, None, fx=2.0, fy=2.0,
+                            interpolation=_cv2.INTER_CUBIC
+                        )
+                        imagenes_auxiliares.append(ampliada)
+                        try:
+                            adaptativa = _cv2.adaptiveThreshold(
+                                ampliada, 255, _cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                _cv2.THRESH_BINARY, 31, 7
+                            )
+                            imagenes_auxiliares.append(adaptativa)
+                        except Exception:
+                            pass
+                        try:
+                            clahe = _cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+                            realzada = clahe.apply(ampliada)
+                            imagenes_auxiliares.append(realzada)
+                        except Exception:
+                            pass
+                except Exception:
+                    pass
+
                 detector = _cv2.QRCodeDetector()
                 for variante in imagenes_auxiliares:
                     try:
