@@ -5186,7 +5186,7 @@ class App:
                     elif clase == "Label":
                         fondo = hijo.master.cget("bg") or COLOR_FONDO
                         texto = hijo.cget("text")
-                        if texto.startswith("CLASIFICADOR INTEGRAL"):
+                        if texto.startswith("CLASIFICADOR CARÁTULA DE PROYECTO"):
                             hijo.configure(
                                 bg=COLOR_GUINDA, fg="#FFFFFF", font=("Segoe UI", 10, "bold")
                             )
