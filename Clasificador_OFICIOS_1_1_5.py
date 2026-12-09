@@ -4290,14 +4290,15 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
         for tipo_rev, pags_rev in revision_por_tipo.items():
             if not pags_rev:
                 continue
-            carpeta_cat = Path(destino) / CARPETAS[tipo_rev]
+            carpeta_cat = Path(destino) if tipo_rev == "OFICIOS" else Path(destino) / CARPETAS[tipo_rev]
             carpeta_revision = carpeta_cat / "REVISAR"
             carpeta_revision.mkdir(parents=True, exist_ok=True)
             sufijo_rev = sufijos_revision.get(tipo_rev, tipo_rev)
             nombre_revision = f"{base_dudoso}_{sufijo_rev}.pdf"
             ruta_revision = _ruta_salida_unica(carpeta_revision, nombre_revision)
             guardar_paginas(doc, sorted(set(pags_rev)), ruta_revision, origen)
-            log(f"      · Páginas pendientes guardadas en {CARPETAS[tipo_rev]}/REVISAR: {ruta_revision.name}")
+            etiqueta_revision = "REVISAR" if tipo_rev == "OFICIOS" else f"{CARPETAS[tipo_rev]}/REVISAR"
+            log(f"      · Páginas pendientes guardadas en {etiqueta_revision}: {ruta_revision.name}")
 
     detalle = f"      Resumen {origen.name} | " + " | ".join(
         f"{TIPOS[t]}: {len(p)}" for t, p in hojas.items())
@@ -4354,7 +4355,7 @@ def reportar_cantidades(destino, seleccion, resultados):
     for tipo in TIPOS:
         if tipo not in seleccion:
             continue
-        carpeta = destino / CARPETAS[tipo]
+        carpeta = Path(destino) if tipo == "OFICIOS" else destino / CARPETAS[tipo]
         if not carpeta.exists():
             continue
         grupos = {}
