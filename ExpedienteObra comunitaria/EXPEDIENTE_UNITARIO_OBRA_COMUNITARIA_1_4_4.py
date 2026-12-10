@@ -16204,7 +16204,7 @@ class AppExpediente(ctk.CTkToplevel):
         )
         self.btn_creditos.place(relx=1, x=-8, rely=0.5, anchor="e")
 
-        self.scroll = ctk.CTkScrollableFrame(self, width=1100, height=750)
+        self.scroll = ctk.CTkScrollableFrame(self, width=900, height=750)
         self.scroll.grid(row=1, column=0, padx=8, pady=(0, 6), sticky="nsew")
         self.scroll.grid_columnconfigure(0, weight=1)
         self.scroll.grid_columnconfigure(1, weight=1)
@@ -16224,7 +16224,7 @@ class AppExpediente(ctk.CTkToplevel):
 
         self.entry_nombre_folio = ctk.CTkEntry(
             barra_exp,
-            width=180,
+            width=150,
             textvariable=self.var_folio_encabezado,
             font=ctk.CTkFont(size= 9)
         )
@@ -16241,7 +16241,7 @@ class AppExpediente(ctk.CTkToplevel):
             hover_color="#a9833e",
             text_color="black",
             height=32,
-            width=120,
+            width=100,
             font=ctk.CTkFont(size=11, weight="bold")
         )
         self.btn_cambiar_folio.grid(row=0, column=2, padx=(0, 10), sticky="w")
@@ -16254,7 +16254,7 @@ class AppExpediente(ctk.CTkToplevel):
             hover_color="#a9833e",
             text_color="black",
             height=32,
-            width=180,
+            width=150,
             font=ctk.CTkFont(size=11, weight="bold")
         )
         self.btn_listar.grid(row=0, column=3, padx=(0, 6), sticky="w")
@@ -16264,7 +16264,7 @@ class AppExpediente(ctk.CTkToplevel):
             barra_exp, text="NUEVO EXPEDIENTE",
             command=self._nuevo_desde_captura,
             fg_color="#6F1C33", hover_color="#551429", text_color="white",
-            height=32, width=170,
+            height=32, width=142,
             font=ctk.CTkFont(size=11, weight="bold")
         )
         self.btn_nuevo_expediente.grid(row=0, column=4, padx=(0, 6), sticky="w")
@@ -16273,7 +16273,7 @@ class AppExpediente(ctk.CTkToplevel):
             barra_exp, text="HACER UNA COPIA\nDE ESTE EXPEDIENTE",
             command=self._copiar_desde_captura,
             fg_color="#6F1C33", hover_color="#551429", text_color="white",
-            height=32, width=170,
+            height=32, width=142,
             font=ctk.CTkFont(size=11, weight="bold")
         )
         self.btn_copiar_expediente.grid(row=0, column=5, padx=(0, 6), sticky="w")
@@ -16972,7 +16972,7 @@ class AppExpediente(ctk.CTkToplevel):
                 fila_captura, text=titulo, command=accion,
                 fg_color="#C49953" if dorado else "#6F1C33",
                 hover_color="#a9833e" if dorado else "#551429",
-                text_color="black" if dorado else "white", width=175, height=32,
+                text_color="black" if dorado else "white", width=145, height=32,
                 font=ctk.CTkFont(size=11, weight="bold")
             ).grid(row=0, column=columna, padx=4)
 
@@ -17974,6 +17974,9 @@ class AppExpediente(ctk.CTkToplevel):
         self._adjuntar_archivo_expediente('REPORTE FOTOGRAFICO', posicion=numero)
 
     def _adjuntar_imagenes_avance(self, etapa):
+        padre = getattr(self, '_ventana_conclusion', None)
+        if padre is None or not padre.winfo_exists():
+            padre = self
         requisitos = {
             'DURANTE': ('ANTES',),
             'DESPUÉS': ('ANTES', 'DURANTE'),
@@ -17986,7 +17989,7 @@ class AppExpediente(ctk.CTkToplevel):
             self._actualizar_estado_botones_avance()
             messagebox.showwarning(
                 etapa, 'Primero debes cargar las dos imágenes de ' + faltantes[0] + '.',
-                parent=self)
+                parent=padre)
             return
         try:
             carpeta = _carpeta_adjuntos(
@@ -18062,7 +18065,7 @@ class AppExpediente(ctk.CTkToplevel):
             return
         if {etapa for etapa, _ in imagenes} != {'ANTES', 'DURANTE', 'DESPUÉS'}:
             messagebox.showwarning(
-                titulo, 'Primero guarda al menos DOS imágenes en cada botón de ANTES, DURANTE y DESPUÉS.', parent=self)
+                titulo, 'Primero guarda al menos DOS imágenes en cada botón de ANTES, DURANTE y DESPUÉS.', parent=padre)
             return
         if any(_imagenes_acta_guardadas(destino)) and not messagebox.askyesno(
                 titulo, 'Se reemplazarán las tres imágenes guardadas para el Acta Conclusión.\n\n'
@@ -18072,7 +18075,7 @@ class AppExpediente(ctk.CTkToplevel):
         ventana.title(titulo)
         ventana.geometry('820x650')
         ventana.minsize(760, 560)
-        ventana.transient(self)
+        ventana.transient(padre)
         ventana.grid_columnconfigure(0, weight=1)
         ventana.grid_rowconfigure(1, weight=1)
         estado = ctk.CTkLabel(ventana, text='Selecciona una imagen de cada etapa (0 de 3).',
