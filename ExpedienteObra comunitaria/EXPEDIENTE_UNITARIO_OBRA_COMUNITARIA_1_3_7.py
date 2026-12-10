@@ -63,6 +63,33 @@ def _aplicar_tema_institucional():
         if clase in tema:
             tema[clase].update(valores)
 
+    try:
+        estilo = ttk.Style()
+        estilo.theme_use("clam")
+        estilo.configure(
+            ".", background=COLOR_FONDO, foreground=COLOR_TEXTO,
+            fieldbackground=COLOR_LOG
+        )
+        estilo.configure(
+            "Treeview", background=COLOR_PANEL, fieldbackground=COLOR_LOG,
+            foreground=COLOR_TEXTO, rowheight=25, bordercolor=COLOR_GUINDA
+        )
+        estilo.map(
+            "Treeview",
+            background=[("selected", COLOR_GUINDA)],
+            foreground=[("selected", COLOR_TEXTO)]
+        )
+        estilo.configure(
+            "Treeview.Heading", background=COLOR_GUINDA,
+            foreground=COLOR_TEXTO, font=("Segoe UI", 9, "bold")
+        )
+        estilo.configure(
+            "TCombobox", fieldbackground=COLOR_LOG,
+            background=COLOR_GUINDA, foreground=COLOR_TEXTO
+        )
+    except Exception:
+        pass
+
 
 
 
@@ -17735,7 +17762,7 @@ class AppExpediente(ctk.CTkToplevel):
 
         for columna, etapa in enumerate(('ANTES', 'DURANTE', 'DESPUÉS')):
             ctk.CTkLabel(panel, text=etapa, font=ctk.CTkFont(size=12, weight='bold')).grid(
-                row=0, column=columna, padx=4, pady=3)
+                row=0, column=columna, padx=5, pady=5)
             for fila, (_, ruta) in enumerate((item for item in imagenes if item[0] == etapa), 1):
                 tarjeta = ctk.CTkFrame(panel)
                 tarjeta.grid(row=fila, column=columna, padx=5, pady=5, sticky='n')
