@@ -17071,12 +17071,7 @@ class AppExpediente(ctk.CTkToplevel):
         for columna, (etapa, cantidad) in enumerate(etapas):
             grupo = ctk.CTkFrame(bloque, fg_color='transparent')
             grupo.grid(row=1, column=columna, padx=5, pady=2, sticky='n')
-            if solo_acta:
-                ctk.CTkLabel(
-                    grupo, text='ACTA CONCLUSIÓN',
-                    font=ctk.CTkFont(size=8), text_color=COLOR_ACENTO
-                ).grid(row=0, column=0, columnspan=cantidad)
-            else:
+            if not solo_acta:
                 ctk.CTkLabel(
                     grupo, text=etapa, font=ctk.CTkFont(size=8),
                     text_color=COLOR_ACENTO
