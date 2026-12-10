@@ -16805,7 +16805,7 @@ class AppExpediente(ctk.CTkToplevel):
         self.after_idle(self._actualizar_miniaturas_avance)
 
     def _abrir_imagen_avance(self, etapa, indice):
-        """Abre una fotografía en un visor fijo; no depende de otras imágenes."""
+        """Abre cualquier fotografía en ventanas uniformes y sin dependencias obligatorias."""
         if self.id_expediente_actual is None:
             return
         try:
@@ -16825,24 +16825,51 @@ class AppExpediente(ctk.CTkToplevel):
                 imagen = ImageOps.exif_transpose(original).convert('RGB')
                 imagen.load()
 
+            pantalla_ancho = self.winfo_screenwidth()
+            pantalla_alto = self.winfo_screenheight()
+            max_ancho_foto = max(500, pantalla_ancho - 140)
+            max_alto_foto = max(400, pantalla_alto - 190)
+
+            # Si existe la primera fotografía de DESPUÉS, se usa para reproducir
+            # el tamaño que el usuario eligió como referencia. Si no existe o no
+            # puede leerse, se usa un tamaño fijo alternativo: nunca se bloquea
+            # la apertura de la fotografía que el usuario seleccionó.
+            ancho_ventana = min(1000, max(620, pantalla_ancho - 100))
+            alto_ventana = min(760, max(460, pantalla_alto - 140))
+            try:
+                carpeta_avance = _carpeta_adjuntos(raiz, 'AVANCE DE OBRA')
+                carpeta_despues = carpeta_avance / 'DESPUÉS'
+                referencias = _archivos_adjuntos(
+                    carpeta_despues, _EXTENSIONES_IMAGEN
+                )
+                if referencias and referencias[0] is not None:
+                    with Image.open(str(referencias[0])) as referencia_original:
+                        referencia = ImageOps.exif_transpose(
+                            referencia_original
+                        ).convert('RGB')
+                        referencia.thumbnail(
+                            (max_ancho_foto, max_alto_foto),
+                            Image.Resampling.LANCZOS
+                        )
+                    ancho_ventana = min(
+                        pantalla_ancho - 40, referencia.width + 36
+                    )
+                    alto_ventana = min(
+                        pantalla_alto - 80, referencia.height + 82
+                    )
+            except Exception:
+                pass
+
+            imagen = ImageOps.contain(
+                imagen, (max(100, ancho_ventana - 36),
+                         max(100, alto_ventana - 104)),
+                method=Image.Resampling.LANCZOS
+            )
+
             ventana = ctk.CTkToplevel(self)
             ventana.title(f'{APP_TITLE} - {etapa} ({indice + 1})')
             ventana.configure(fg_color=COLOR_FONDO)
             ventana.transient(self)
-
-            # Tamaño uniforme para cualquier imagen y etapa; se calcula solo
-            # con la resolución de pantalla, nunca con otra fotografía.
-            pantalla_ancho = self.winfo_screenwidth()
-            pantalla_alto = self.winfo_screenheight()
-            ancho_ventana = min(1000, pantalla_ancho - 100)
-            alto_ventana = min(760, pantalla_alto - 140)
-            ancho_ventana = max(620, ancho_ventana)
-            alto_ventana = max(460, alto_ventana)
-            imagen = ImageOps.contain(
-                imagen, (ancho_ventana - 36, alto_ventana - 104),
-                method=Image.Resampling.LANCZOS
-            )
-
             ventana.geometry(f'{ancho_ventana}x{alto_ventana}')
             ventana.resizable(False, False)
             ventana.minsize(ancho_ventana, alto_ventana)
