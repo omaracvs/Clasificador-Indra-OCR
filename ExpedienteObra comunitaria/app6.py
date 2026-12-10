@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""CAPTURA DE EXPEDIENTE TÉCNICO - versión portátil autocontenida."""
+"""EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.3.6 - aplicación portátil."""
 import os
 import shutil
 import json
@@ -19,8 +19,8 @@ except ImportError:
     _OPENPYXL_OK = False
 from tkinter import messagebox, ttk, simpledialog
 
-APP_TITLE = "CAPTURA DE EXPEDIENTE TÉCNICO"
-APP_VERSION = "VERSIÓN 1.3.5"
+APP_TITLE = "EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.3.6"
+APP_VERSION = "v. 1.3.6"
 
 
 # ICONO INTEGRADO EN EL PROPIO ARCHIVO PYTHON
@@ -16722,50 +16722,77 @@ class AppExpediente(ctk.CTkToplevel):
         self.after_idle(self._actualizar_miniaturas_avance)
 
     def _abrir_imagen_avance(self, etapa, indice):
-        """Abre en una ventana ampliada cualquiera de las nueve fotografías."""
+        """Abre las nueve fotografías en ventanas de dimensiones idénticas."""
         if self.id_expediente_actual is None:
             return
 
         try:
             raiz = self._directorio_expediente_adjuntos()
+
+            # La primera fotografía de DESPUÉS determina el tamaño único
+            # de todas las ventanas, independientemente de cuál se abra.
+            carpeta_despues = _carpeta_adjuntos(
+                _carpeta_adjuntos(raiz, 'AVANCE DE OBRA'), 'DESPUÉS')
+            referencias = _archivos_adjuntos(carpeta_despues, _EXTENSIONES_IMAGEN)
+            if not referencias or referencias[0] is None:
+                raise FileNotFoundError(
+                    'No se encontró la primera fotografía de DESPUÉS, '
+                    'que se utiliza como referencia de tamaño.'
+                )
+
+            from PIL import Image, ImageOps
+
+            ancho_max = max(500, self.winfo_screenwidth() - 140)
+            alto_max = max(400, self.winfo_screenheight() - 190)
+
+            with Image.open(str(referencias[0])) as referencia_original:
+                referencia = ImageOps.exif_transpose(referencia_original).convert('RGB')
+                referencia.thumbnail((ancho_max, alto_max), Image.Resampling.LANCZOS)
+                ancho_visor, alto_visor = referencia.size
+
             if etapa == 'ACTA CONCLUSIÓN':
                 archivos = _imagenes_acta_guardadas(_carpeta_adjuntos(raiz, etapa))
             else:
                 archivos = _archivos_adjuntos(
-                    _carpeta_adjuntos(raiz, 'AVANCE DE OBRA') / etapa, _EXTENSIONES_IMAGEN)
+                    _carpeta_adjuntos(raiz, 'AVANCE DE OBRA') / etapa,
+                    _EXTENSIONES_IMAGEN
+                )
 
             if indice < 0 or indice >= len(archivos) or archivos[indice] is None:
                 return
 
-            ruta = archivos[indice]
-            from PIL import Image, ImageOps
-            with Image.open(str(ruta)) as original:
+            with Image.open(str(archivos[indice])) as original:
                 imagen = ImageOps.exif_transpose(original).convert('RGB')
+                imagen.thumbnail(
+                    (ancho_visor, alto_visor),
+                    Image.Resampling.LANCZOS
+                )
                 imagen.load()
 
             ventana = ctk.CTkToplevel(self)
-            ventana.title(f'FOTOGRAFÍA - {etapa} ({indice + 1})')
+            ventana.title(f'{APP_TITLE} - {etapa} ({indice + 1})')
             ventana.transient(self)
 
-            # Ajustar la fotografía al espacio disponible sin deformarla.
-            ancho_max = max(500, self.winfo_screenwidth() - 140)
-            alto_max = max(400, self.winfo_screenheight() - 190)
-            imagen.thumbnail((ancho_max, alto_max), Image.Resampling.LANCZOS)
-            ancho, alto = imagen.size
+            # Todas las ventanas usan exactamente el mismo ancho y alto.
+            ancho_ventana = ancho_visor + 36
+            alto_ventana = alto_visor + 82
+            ventana.geometry(f'{ancho_ventana}x{alto_ventana}')
+            ventana.resizable(False, False)
+            ventana.minsize(ancho_ventana, alto_ventana)
+            ventana.maxsize(ancho_ventana, alto_ventana)
+
+            contenedor = ctk.CTkFrame(ventana, fg_color='transparent')
+            contenedor.pack(
+                fill='both', expand=True, padx=12, pady=10
+            )
 
             visor = ctk.CTkImage(
                 light_image=imagen,
                 dark_image=imagen.copy(),
-                size=(ancho, alto)
+                size=imagen.size
             )
-            ventana.geometry(f'{ancho + 36}x{alto + 82}')
-            ventana.minsize(min(ancho + 36, 520), min(alto + 82, 420))
-
-            contenedor = ctk.CTkFrame(ventana, fg_color='transparent')
-            contenedor.pack(fill='both', expand=True, padx=12, pady=10)
-
             etiqueta = ctk.CTkLabel(contenedor, text='', image=visor)
-            etiqueta.pack(fill='both', expand=True)
+            etiqueta.pack(expand=True)
             etiqueta._imagen_ampliada = visor
 
             ctk.CTkLabel(
@@ -16776,9 +16803,9 @@ class AppExpediente(ctk.CTkToplevel):
             ).pack(pady=(6, 0))
 
             ventana.update_idletasks()
-            x = max(0, (ventana.winfo_screenwidth() - ventana.winfo_width()) // 2)
-            y = max(0, (ventana.winfo_screenheight() - ventana.winfo_height()) // 2)
-            ventana.geometry(f'+{x}+{y}')
+            x = max(0, (ventana.winfo_screenwidth() - ancho_ventana) // 2)
+            y = max(0, (ventana.winfo_screenheight() - alto_ventana) // 2)
+            ventana.geometry(f'{ancho_ventana}x{alto_ventana}+{x}+{y}')
             ventana.focus_force()
 
         except (OSError, ValueError, IndexError) as exc:
