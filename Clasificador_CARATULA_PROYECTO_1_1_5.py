@@ -3507,8 +3507,8 @@ def leer_zonas(pagina, motor):
     return _ocr_indra(binaria, motor)
 
 
-VERSION = "1.1.6"
-NOMBRE_CARPETA_SALIDA = "CARÁTULA PROYECTO"
+VERSION = "1.1.5"
+NOMBRE_CARPETA_SALIDA = "CARATULA PROYECTO"
 
 
 def leer_acta_por_regiones(pagina, motor):
@@ -4356,11 +4356,8 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
         else:
             separados_set = frozenset()
 
-        # 1. Categorías marcadas para ir en carpeta separada.
-        # Este clasificador trabaja con una sola categoría: sus PDF van directamente
-        # a la carpeta fechada, sin una carpeta secundaria por tipo.
-        if seleccion == {"CARATULA_COBI"}:
-            separados_set = frozenset()
+        # 1. Categorías marcadas para ir en carpeta separada
+        # Solo se crean carpetas cuando existen documentos de ese tipo (0 = no crear carpeta)
         for tipo, indices in hojas.items():
             if tipo not in separados_set or not indices:
                 continue
@@ -4433,19 +4430,14 @@ def procesar_un_pdf(origen, destino, motor, log, seleccion=SELECCION_INICIAL,
         for tipo_rev, pags_rev in revision_por_tipo.items():
             if not pags_rev:
                 continue
+            carpeta_cat = Path(destino) / CARPETAS[tipo_rev]
+            carpeta_revision = carpeta_cat / "REVISAR"
+            carpeta_revision.mkdir(parents=True, exist_ok=True)
             sufijo_rev = sufijos_revision.get(tipo_rev, tipo_rev)
             nombre_revision = f"{base_dudoso}_{sufijo_rev}.pdf"
-            if seleccion == {"CARATULA_COBI"}:
-                carpeta_revision = Path(destino)
-                etiqueta_revision = "carpeta principal"
-            else:
-                carpeta_cat = Path(destino) / CARPETAS[tipo_rev]
-                carpeta_revision = carpeta_cat / "REVISAR"
-                carpeta_revision.mkdir(parents=True, exist_ok=True)
-                etiqueta_revision = f"{CARPETAS[tipo_rev]}/REVISAR"
             ruta_revision = _ruta_salida_unica(carpeta_revision, nombre_revision)
             guardar_paginas(doc, sorted(set(pags_rev)), ruta_revision, origen)
-            log(f"      · Páginas pendientes guardadas en {etiqueta_revision}: {ruta_revision.name}")
+            log(f"      · Páginas pendientes guardadas en {CARPETAS[tipo_rev]}/REVISAR: {ruta_revision.name}")
 
     detalle = f"      Resumen {origen.name} | " + " | ".join(
         f"{TIPOS[t]}: {len(p)}" for t, p in hojas.items())
@@ -4849,7 +4841,7 @@ class App:
         self._aplicar_icono_ventana(self.ventana)
 
         # Encabezado institucional superior: Título a la izquierda + Subtítulo dorado y botón Créditos a la derecha
-        encabezado = tk.Frame(self.ventana, bg=COLOR_GUINDA, height=32)
+        encabezado = tk.Frame(self.ventana, bg=COLOR_GUINDA, height=42)
         encabezado.pack(fill="x")
         encabezado.pack_propagate(False)
 
@@ -4862,7 +4854,7 @@ class App:
             fg="#FFFFFF",
             font=("Segoe UI", 10, "bold"),
             anchor="w",
-        ).pack(side="left", pady=3)
+        ).pack(side="left", pady=7)
 
         der_header = tk.Frame(encabezado, bg=COLOR_GUINDA)
         der_header.pack(side="right", fill="y", padx=8)
@@ -4881,7 +4873,7 @@ class App:
             cursor="hand2",
             command=self.mostrar_creditos,
         )
-        self.boton_creditos.pack(side="right", pady=3)
+        self.boton_creditos.pack(side="right", pady=7)
 
         contenedor_principal = tk.Frame(ventana, bg=COLOR_FONDO)
         contenedor_principal.pack(fill="both", expand=True, padx=12, pady=8)
@@ -4905,9 +4897,9 @@ class App:
         self.opciones_ui = {}
         self.casillas = []
         self.opciones = {t: tk.BooleanVar(value=(t == "CARATULA_COBI")) for t in TIPOS}
-        self.opciones_separar = {t: tk.BooleanVar(value=False) for t in TIPOS}
+        self.opciones_separar = {t: tk.BooleanVar(value=True) for t in TIPOS}
         self.crear_un_solo_archivo = tk.BooleanVar(value=False)
-        self.separar_carpetas = tk.BooleanVar(value=False)
+        self.separar_carpetas = tk.BooleanVar(value=True)
 
         frame_checks = tk.LabelFrame(
             panel_izquierdo, text="Documento a extraer",
