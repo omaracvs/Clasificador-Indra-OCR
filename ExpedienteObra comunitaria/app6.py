@@ -16721,6 +16721,73 @@ class AppExpediente(ctk.CTkToplevel):
             self._miniaturas_avance_celdas[etapa] = celdas
         self.after_idle(self._actualizar_miniaturas_avance)
 
+    def _abrir_imagen_avance(self, etapa, indice):
+        """Abre en una ventana ampliada cualquiera de las nueve fotografías."""
+        if self.id_expediente_actual is None:
+            return
+
+        try:
+            raiz = self._directorio_expediente_adjuntos()
+            if etapa == 'ACTA CONCLUSIÓN':
+                archivos = _imagenes_acta_guardadas(_carpeta_adjuntos(raiz, etapa))
+            else:
+                archivos = _archivos_adjuntos(
+                    _carpeta_adjuntos(raiz, 'AVANCE DE OBRA') / etapa, _EXTENSIONES_IMAGEN)
+
+            if indice < 0 or indice >= len(archivos) or archivos[indice] is None:
+                return
+
+            ruta = archivos[indice]
+            from PIL import Image, ImageOps
+            with Image.open(str(ruta)) as original:
+                imagen = ImageOps.exif_transpose(original).convert('RGB')
+                imagen.load()
+
+            ventana = ctk.CTkToplevel(self)
+            ventana.title(f'FOTOGRAFÍA - {etapa} ({indice + 1})')
+            ventana.transient(self)
+
+            # Ajustar la fotografía al espacio disponible sin deformarla.
+            ancho_max = max(500, self.winfo_screenwidth() - 140)
+            alto_max = max(400, self.winfo_screenheight() - 190)
+            imagen.thumbnail((ancho_max, alto_max), Image.Resampling.LANCZOS)
+            ancho, alto = imagen.size
+
+            visor = ctk.CTkImage(
+                light_image=imagen,
+                dark_image=imagen.copy(),
+                size=(ancho, alto)
+            )
+            ventana.geometry(f'{ancho + 36}x{alto + 82}')
+            ventana.minsize(min(ancho + 36, 520), min(alto + 82, 420))
+
+            contenedor = ctk.CTkFrame(ventana, fg_color='transparent')
+            contenedor.pack(fill='both', expand=True, padx=12, pady=10)
+
+            etiqueta = ctk.CTkLabel(contenedor, text='', image=visor)
+            etiqueta.pack(fill='both', expand=True)
+            etiqueta._imagen_ampliada = visor
+
+            ctk.CTkLabel(
+                contenedor,
+                text=f'{etapa}  ·  IMAGEN {indice + 1}',
+                font=ctk.CTkFont(size=10, weight='bold'),
+                text_color='#6F1C33'
+            ).pack(pady=(6, 0))
+
+            ventana.update_idletasks()
+            x = max(0, (ventana.winfo_screenwidth() - ventana.winfo_width()) // 2)
+            y = max(0, (ventana.winfo_screenheight() - ventana.winfo_height()) // 2)
+            ventana.geometry(f'+{x}+{y}')
+            ventana.focus_force()
+
+        except (OSError, ValueError, IndexError) as exc:
+            messagebox.showerror(
+                'No se pudo abrir la imagen',
+                f'No fue posible visualizar la fotografía seleccionada.\\n\\n{exc}',
+                parent=self
+            )
+
     def _actualizar_miniaturas_avance(self):
         celdas = getattr(self, '_miniaturas_avance_celdas', None)
         if not celdas:
@@ -16765,6 +16832,20 @@ class AppExpediente(ctk.CTkToplevel):
                                        text='' if foto is not None else 'SIN IMAGEN',
                                        width=94, height=94, font=ctk.CTkFont(size=9))
                 etiqueta._foto_avance = foto
+                if foto is not None:
+                    etiqueta.configure(cursor='hand2')
+                    etiqueta.bind(
+                        '<Button-1>',
+                        lambda evento, e=etapa, i=indice: self._abrir_imagen_avance(e, i)
+                    )
+                    etiqueta.bind(
+                        '<Enter>',
+                        lambda evento, w=etiqueta: w.configure(fg_color=('#E8DCC8', '#493B32'))
+                    )
+                    etiqueta.bind(
+                        '<Leave>',
+                        lambda evento, w=etiqueta: w.configure(fg_color='transparent')
+                    )
                 anterior.destroy()
                 etiqueta.grid(row=0, column=0)
                 etiquetas[indice] = etiqueta
