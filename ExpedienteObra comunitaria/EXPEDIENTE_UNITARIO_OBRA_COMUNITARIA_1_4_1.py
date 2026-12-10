@@ -9572,7 +9572,9 @@ class VentanaListarExpedientes(ctk.CTkToplevel):
         ctk.CTkLabel(filtros, text="Buscar:",
                      font=ctk.CTkFont(size=11, weight="bold")
                      ).grid(row=0, column=0, padx=(0, 6))
-        self.entry_buscar = ctk.CTkEntry(filtros, placeholder_text="Nombre, folio, municipio o localidad...", font=ctk.CTkFont(size=11))
+        self.entry_buscar = ctk.CTkEntry(
+            filtros, placeholder_text="Nombre, folio, municipio o localidad..."
+, font=ctk.CTkFont(size=11))
         self.entry_buscar.grid(row=0, column=1, sticky="ew")
         _instalar_correccion_entry(self.entry_buscar, "identificador")
         self.entry_buscar.bind("<KeyRelease>", lambda e: self._refrescar())
@@ -15884,7 +15886,8 @@ class VentanaAccesoSeguimiento(ctk.CTkToplevel):
                      text_color=COLOR_ACENTO).pack(pady=(20, 12))
         ctk.CTkLabel(self, text="Introduzca la contraseña:").pack(pady=(0, 5))
         self.var_contrasena = tk.StringVar()
-        self.entry_contrasena = ctk.CTkEntry(self, textvariable=self.var_contrasena, show="*", width=250, font=ctk.CTkFont(size=11))
+        self.entry_contrasena = ctk.CTkEntry(
+            self, textvariable=self.var_contrasena, show="*", width=250, font=ctk.CTkFont(size=11))
         self.entry_contrasena.pack(pady=4)
         self.entry_contrasena.bind("<Return>", lambda _e: self._validar())
         botones = ctk.CTkFrame(self, fg_color="transparent")
@@ -16546,9 +16549,11 @@ class AppExpediente(ctk.CTkToplevel):
         telefonos.grid(row=8,column=0,columnspan=10,padx=4,pady=(0,4),sticky="ew")
         telefonos.grid_columnconfigure(0,weight=1)
         telefonos.grid_columnconfigure(1,weight=1)
-        self.entry_tesorera_telefono_celular = ctk.CTkEntry(telefonos, placeholder_text="TELÉFONO CELULAR", font=ctk.CTkFont(size=11))
+        self.entry_tesorera_telefono_celular = ctk.CTkEntry(
+            telefonos, placeholder_text="TELÉFONO CELULAR", font=ctk.CTkFont(size=11))
         self.entry_tesorera_telefono_celular.grid(row=0,column=0,padx=(0,4),sticky="ew")
-        self.entry_tesorera_telefono_casa = ctk.CTkEntry(telefonos, placeholder_text="TELÉFONO CASA", font=ctk.CTkFont(size=11))
+        self.entry_tesorera_telefono_casa = ctk.CTkEntry(
+            telefonos, placeholder_text="TELÉFONO CASA", font=ctk.CTkFont(size=11))
         self.entry_tesorera_telefono_casa.grid(row=0,column=1,padx=(4,0),sticky="ew")
         # Los teléfonos admiten únicamente el texto capturado; no se alteran con ortografía.
 
@@ -18025,7 +18030,8 @@ class AppExpediente(ctk.CTkToplevel):
                     ventana._miniaturas_avance.append(foto)
                     ctk.CTkLabel(tarjeta, text='', image=foto).pack(padx=7, pady=7)
                     variable = ctk.BooleanVar(value=False)
-                    ctk.CTkCheckBox(tarjeta, text='SELECCIONAR', variable=variable,
+                    ctk.CTkCheckBox(
+                        tarjeta, text='SELECCIONAR', variable=variable,
                         command=lambda r=ruta, v=variable: alternar(r, v),
                         fg_color='#6F1C33', hover_color='#551429', font=ctk.CTkFont(size=11)).pack(padx=7, pady=4)
                 except Exception:
