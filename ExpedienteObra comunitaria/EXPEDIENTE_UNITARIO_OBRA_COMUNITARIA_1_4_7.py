@@ -16890,7 +16890,7 @@ class AppExpediente(ctk.CTkToplevel):
         # Acceso independiente a los documentos de identidad de cada integrante.
         barra_documentos = ctk.CTkFrame(f, fg_color="transparent")
         barra_documentos.grid(row=9, column=0, columnspan=10, padx=4, pady=(5, 7), sticky="ew")
-        barra_documentos.grid_columnconfigure(tuple(range(5)), weight=1)
+        for columna in range(5):\n            barra_documentos.grid_columnconfigure(columna, weight=1)
         for indice, (etiqueta, prefijo) in enumerate((
             ("PRESIDENTA(E)", "pres"), ("SECRETARIA(O)", "sec"),
             ("TESORERA", "tes"), ("VOCAL DE CONTROL", "vc"),
@@ -16962,7 +16962,7 @@ class AppExpediente(ctk.CTkToplevel):
         ventana.focus_force()
 
     def _cargar_documento_cobi(self, prefijo, tipo, visor):
-        extensiones = _EXTENSIONES_ADJUNTO if tipo == "CURP" else _EXTENSIONES_IMAGEN
+        extensiones = tuple(sorted(set(_EXTENSIONES_ADJUNTO) | set(_EXTENSIONES_IMAGEN)))
         seleccion = _SelectorArchivo.askopenfilename(
             parent=self, title=f"SELECCIONAR {tipo} DEL INTEGRANTE",
             filetypes=[("Documentos admitidos", " ".join("*" + e for e in extensiones))])
