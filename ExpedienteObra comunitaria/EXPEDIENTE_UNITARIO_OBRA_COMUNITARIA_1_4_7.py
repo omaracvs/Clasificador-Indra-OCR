@@ -16890,14 +16890,15 @@ class AppExpediente(ctk.CTkToplevel):
         # Acceso independiente a los documentos de identidad de cada integrante.
         barra_documentos = ctk.CTkFrame(f, fg_color="transparent")
         barra_documentos.grid(row=9, column=0, columnspan=10, padx=4, pady=(5, 7), sticky="ew")
-        for columna in range(5):\n            barra_documentos.grid_columnconfigure(columna, weight=1)
+        for columna in range(5):
+            barra_documentos.grid_columnconfigure(columna, weight=1)
         for indice, (etiqueta, prefijo) in enumerate((
             ("PRESIDENTA(E)", "pres"), ("SECRETARIA(O)", "sec"),
             ("TESORERA", "tes"), ("VOCAL DE CONTROL", "vc"),
             ("VOCAL DE SEGUIMIENTO", "vs"),
         )):
             ctk.CTkButton(
-                barra_documentos, text=f"DOCUMENTOS\\n{etiqueta}",
+                barra_documentos, text=f"DOCUMENTOS\n{etiqueta}",
                 command=lambda p=prefijo, e=etiqueta: self._ventana_documentos_cobi(p, e),
                 fg_color="#6F1C33", hover_color="#551429", text_color="white",
                 height=38, font=ctk.CTkFont(size=9, weight="bold")
@@ -16951,7 +16952,7 @@ class AppExpediente(ctk.CTkToplevel):
                 except Exception:
                     vista.configure(text="ARCHIVO NO VÁLIDO")
             elif archivo_actual:
-                vista.configure(text=f"ARCHIVO GUARDADO\\n{archivo_actual.name}")
+                vista.configure(text=f"ARCHIVO GUARDADO\n{archivo_actual.name}")
             ctk.CTkButton(panel, text=f"CARGAR {tipo}",
                 command=lambda t=tipo, v=vista: self._cargar_documento_cobi(prefijo, t, v),
                 fg_color="#6F1C33", hover_color="#551429", width=180).pack(pady=(4, 12))
@@ -16984,14 +16985,14 @@ class AppExpediente(ctk.CTkToplevel):
                 visor.image = foto
                 visor.bind("<Button-1>", lambda _e, p=destino: self._ampliar_documento_cobi(p))
             else:
-                visor.configure(image=None, text=f"ARCHIVO GUARDADO\\n{destino.name}")
+                visor.configure(image=None, text=f"ARCHIVO GUARDADO\n{destino.name}")
             messagebox.showinfo("Documento guardado", f"{tipo} guardado para el integrante.", parent=self)
         except Exception as exc:
             try:
                 destino.unlink(missing_ok=True)
             except Exception:
                 pass
-            messagebox.showerror("Documento no válido", f"No se pudo guardar el archivo:\\n{exc}", parent=self)
+            messagebox.showerror("Documento no válido", f"No se pudo guardar el archivo:\n{exc}", parent=self)
 
     def _ampliar_documento_cobi(self, ruta):
         try:
@@ -17006,7 +17007,7 @@ class AppExpediente(ctk.CTkToplevel):
             etiqueta.image = foto
             etiqueta.pack(fill="both", expand=True, padx=10, pady=10)
         except Exception as exc:
-            messagebox.showwarning("Vista previa", f"No fue posible ampliar la imagen:\\n{exc}", parent=self)
+            messagebox.showwarning("Vista previa", f"No fue posible ampliar la imagen:\n{exc}", parent=self)
 
     def _crear_seccion_rezago(self):
         f = ctk.CTkFrame(self.scroll)
