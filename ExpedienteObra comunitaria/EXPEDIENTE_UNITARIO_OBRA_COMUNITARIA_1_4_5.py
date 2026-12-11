@@ -16101,8 +16101,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 width=80, height=38,
                 font=ctk.CTkFont(family="Arial", size=8, weight="bold"))
         boton_compacto(
-            fila_previa, "VISTA PREVIA
-ACTA CONCLUSIÓN",
+            fila_previa, "VISTA PREVIA\nACTA CONCLUSIÓN",
             lambda: self.master._vista_plantilla("conclusion"),
             len(_HOJAS_VISTA_PREVIA) + 4
         ).pack()
