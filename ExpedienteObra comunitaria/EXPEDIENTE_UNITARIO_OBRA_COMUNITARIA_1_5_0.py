@@ -8522,7 +8522,7 @@ def _conectar_catalogo():
 
 
 def _inicializar_catalogo_maestro():
-    """Crea el catálogo común y migra una sola vez el catálogo local existente."""
+    """Crea el catálogo común y reúne los catálogos locales de proyectos existentes."""
     con = sqlite3.connect(_ruta_catalogo_maestro(), timeout=30)
     con.row_factory = sqlite3.Row
     cur = con.cursor()
@@ -8557,22 +8557,49 @@ def _inicializar_catalogo_maestro():
     """)
     total = cur.execute("SELECT COUNT(*) FROM conceptos").fetchone()[0]
     if total == 0:
+        rutas = []
+        if DB_FILE:
+            rutas.append(os.path.abspath(DB_FILE))
         try:
-            local = sqlite3.connect(DB_FILE, timeout=15)
-            local.row_factory = sqlite3.Row
-            tablas = local.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='conceptos'").fetchall()
-            filas = local.execute(
-                "SELECT clave, descripcion, unidad, precio_unitario, categoria, origen, activo, fecha_alta, fecha_modificacion "
-                "FROM conceptos ORDER BY id").fetchall() if tablas else []
-            for f in filas:
-                cur.execute(
-                    "INSERT OR IGNORE INTO conceptos "
-                    "(clave, descripcion, unidad, precio_unitario, categoria, origen, activo, fecha_alta, fecha_modificacion) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", tuple(f))
-            local.close()
-        except Exception as error:
-            print(f"[catálogo maestro] No se pudo migrar la base local: {error}")
+            for entrada in os.scandir(BASE_DIR):
+                if entrada.is_dir():
+                    candidato = os.path.join(entrada.path, "expediente.db")
+                    if os.path.isfile(candidato):
+                        rutas.append(os.path.abspath(candidato))
+        except OSError as error:
+            print(f"[catálogo maestro] No se pudieron revisar todas las carpetas: {error}")
+        for ruta_local in dict.fromkeys(rutas):
+            if os.path.abspath(ruta_local) == os.path.abspath(_ruta_catalogo_maestro()):
+                continue
+            local = None
+            try:
+                local = sqlite3.connect(ruta_local, timeout=15)
+                existe = local.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='conceptos'").fetchone()
+                if not existe:
+                    continue
+                columnas = {r[1] for r in local.execute("PRAGMA table_info(conceptos)")}
+                requeridas = {"clave", "descripcion", "unidad", "precio_unitario"}
+                if not requeridas.issubset(columnas):
+                    continue
+                extras = ["categoria", "origen", "activo", "fecha_alta", "fecha_modificacion"]
+                expresiones = [x if x in columnas else
+                    ("'IMPORTADO'" if x == "origen" else
+                     ("1" if x == "activo" else ("CURRENT_TIMESTAMP" if x == "fecha_alta" else "NULL")))
+                    for x in extras]
+                filas = local.execute(
+                    "SELECT clave, descripcion, unidad, precio_unitario, " +
+                    ", ".join(expresiones) + " FROM conceptos").fetchall()
+                for fila in filas:
+                    cur.execute(
+                        "INSERT OR IGNORE INTO conceptos "
+                        "(clave, descripcion, unidad, precio_unitario, categoria, origen, activo, fecha_alta, fecha_modificacion) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", tuple(fila))
+            except Exception as error:
+                print(f"[catálogo maestro] No se pudo migrar {ruta_local}: {error}")
+            finally:
+                if local is not None:
+                    local.close()
         total = cur.execute("SELECT COUNT(*) FROM conceptos").fetchone()[0]
         if total == 0:
             insertados, mensaje = _intentar_importar_excel(cur)
@@ -8586,7 +8613,6 @@ def _inicializar_catalogo_maestro():
                         (clave, desc, uni, pu))
     con.commit()
     con.close()
-
 
 def _registrar_operacion_catalogo(con, responsable, puesto, operacion, archivo=None):
     cur = con.cursor()
@@ -16467,7 +16493,7 @@ class VentanaAdministrarCatalogo(ctk.CTkToplevel):
         for f in cargar_conceptos(solo_activos=True, filtro_texto=self.buscar.get()):
             self.tree.insert("", "end", iid=str(f["id"]), values=(
                 f["clave"], f["descripcion"], f["unidad"],
-                format(float(f["precio_unitario"]), "$,.2f"), f.get("categoria") or ""))
+                "$" + format(float(f["precio_unitario"]), ",.2f"), f.get("categoria") or ""))
     def _agregar(self):
         DialogoConceptoCoordinacion(self, al_guardar=self._refrescar)
     def _buscar_modificar(self):
