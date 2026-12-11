@@ -16264,6 +16264,270 @@ class VentanaSeguimientoEjecucion(ctk.CTkToplevel):
         VentanaFormatoSeguimiento(self.master, "REPORTE")
 
 
+
+class VentanaAccesoCoordinacion(ctk.CTkToplevel):
+    CONTRASENA_PREDETERMINADA = "987654321"
+    def __init__(self, master):
+        super().__init__(master)
+        self.master = master
+        self.title("ACCESO EXCLUSIVO DE COORDINACIÓN")
+        self.geometry("410x205")
+        self.resizable(False, False)
+        self.transient(master)
+        self.grab_set()
+        self.configure(fg_color=COLOR_FONDO)
+        ctk.CTkLabel(self, text="ACCESO EXCLUSIVO DE COORDINACIÓN",
+                     font=ctk.CTkFont(size=11, weight="bold"),
+                     text_color=COLOR_ACENTO).pack(pady=(20, 12))
+        ctk.CTkLabel(self, text="Introduzca la contraseña:").pack(pady=(0, 5))
+        self.var_contrasena = tk.StringVar()
+        self.entry_contrasena = ctk.CTkEntry(self, textvariable=self.var_contrasena, show="*", width=270)
+        self.entry_contrasena.pack(pady=4)
+        self.entry_contrasena.bind("<Return>", lambda _e: self._validar())
+        botones = ctk.CTkFrame(self, fg_color="transparent")
+        botones.pack(pady=12)
+        ctk.CTkButton(botones, text="ACEPTAR", command=self._validar,
+                      fg_color="#6F1C33", width=115).grid(row=0, column=0, padx=5)
+        ctk.CTkButton(botones, text="CANCELAR", command=self.destroy,
+                      fg_color="#C49953", text_color="black", width=115).grid(row=0, column=1, padx=5)
+        self.after(100, self.entry_contrasena.focus_set)
+    def _validar(self):
+        if self.var_contrasena.get() == self.CONTRASENA_PREDETERMINADA:
+            self.grab_release()
+            self.destroy()
+            VentanaCoordinacion(self.master)
+        else:
+            messagebox.showerror("Contraseña incorrecta", "La contraseña es incorrecta.", parent=self)
+            self.grab_release()
+            self.destroy()
+
+
+class VentanaCoordinacion(ctk.CTkToplevel):
+    def __init__(self, master):
+        super().__init__(master)
+        self.title("COORDINACIÓN — ACCESO EXCLUSIVO")
+        self.geometry("760x340")
+        self.configure(fg_color=COLOR_FONDO)
+        self.transient(master)
+        ctk.CTkLabel(self, text="PARA USO EXCLUSIVO DE LA COORDINACIÓN",
+                     text_color=COLOR_ACENTO, font=ctk.CTkFont(size=13, weight="bold")).pack(pady=24)
+        ctk.CTkButton(self, text="ACTUALIZAR CATÁLOGO DE CONCEPTOS",
+                      command=lambda: VentanaAdministrarCatalogo(self),
+                      fg_color="#C49953", hover_color="#a9833e", text_color="black",
+                      width=470, height=46, font=ctk.CTkFont(size=12, weight="bold")).pack(pady=45)
+
+
+class DialogoConceptoCoordinacion(ctk.CTkToplevel):
+    def __init__(self, master, concepto=None, al_guardar=None):
+        super().__init__(master)
+        self.concepto, self.al_guardar = concepto, al_guardar
+        self.title("AGREGAR CONCEPTO" if concepto is None else "MODIFICAR CONCEPTO")
+        self.geometry("700x550")
+        self.transient(master)
+        self.grab_set()
+        self.configure(fg_color=COLOR_FONDO)
+        form = ctk.CTkFrame(self, fg_color=COLOR_PANEL)
+        form.pack(fill="both", expand=True, padx=18, pady=18)
+        self.clave = ctk.CTkEntry(form)
+        self.descripcion = ctk.CTkTextbox(form, height=100)
+        self.unidad = ctk.CTkEntry(form)
+        self.precio = ctk.CTkEntry(form)
+        self.categoria = ctk.CTkEntry(form)
+        for i, (label, widget) in enumerate((
+            ("CLAVE", self.clave), ("DESCRIPCIÓN", self.descripcion),
+            ("UNIDAD", self.unidad), ("PRECIO UNITARIO", self.precio),
+            ("PARTIDA / CATEGORÍA", self.categoria))):
+            ctk.CTkLabel(form, text=label).grid(row=i, column=0, padx=10, pady=9, sticky="nw")
+            widget.grid(row=i, column=1, padx=10, pady=9, sticky="ew")
+        form.grid_columnconfigure(1, weight=1)
+        if concepto:
+            self.clave.insert(0, concepto["clave"])
+            self.clave.configure(state="disabled")
+            self.descripcion.insert("1.0", concepto["descripcion"])
+            self.unidad.insert(0, concepto["unidad"])
+            self.precio.insert(0, str(concepto["precio_unitario"]))
+            self.categoria.insert(0, concepto.get("categoria") or "GENERAL")
+        else:
+            self.categoria.insert(0, "GENERAL")
+        botones = ctk.CTkFrame(self, fg_color="transparent")
+        botones.pack(pady=12)
+        ctk.CTkButton(botones, text="ACEPTAR", command=self._guardar).pack(side="left", padx=6)
+        ctk.CTkButton(botones, text="CANCELAR", command=self.destroy,
+                      fg_color="#C49953", text_color="black").pack(side="left", padx=6)
+    def _guardar(self):
+        clave = self.clave.get().strip().upper().replace(" ", "")
+        descripcion = self.descripcion.get("1.0", "end").strip().upper()
+        unidad = self.unidad.get().strip().upper()
+        try:
+            precio = float(self.precio.get().strip().replace("$", "").replace(",", ""))
+        except Exception:
+            messagebox.showwarning("Precio inválido", "Captura un precio numérico.", parent=self)
+            return
+        categoria = self.categoria.get().strip().upper() or "GENERAL"
+        if not clave or not descripcion or not unidad or precio <= 0:
+            messagebox.showwarning("Datos incompletos", "Clave, descripción, unidad y precio mayor que cero son obligatorios.", parent=self)
+            return
+        anterior = self.concepto
+        if anterior is None and obtener_concepto_por_clave(clave):
+            messagebox.showwarning("Clave duplicada", "Esa clave ya existe. No se sobrescribió ningún concepto.", parent=self)
+            return
+        responsable = _pedir_responsable_catalogo(self)
+        if not responsable:
+            return
+        nombre, puesto = responsable
+        nuevo = {"clave": clave, "descripcion": descripcion, "unidad": unidad,
+                 "precio_unitario": precio, "categoria": categoria}
+        detalle = "CLAVE: " + clave + "\nANTERIOR: " + (anterior["descripcion"] if anterior else "(nuevo)") + "\nNUEVO: " + descripcion + "\nUNIDAD: " + unidad + "\nPRECIO: " + format(precio, ".2f") + "\nRESPONSABLE: " + nombre + "\nPUESTO: " + puesto
+        if not messagebox.askyesno("CONFIRMAR CAMBIO", detalle + "\n\n¿Aplicar este cambio?", parent=self):
+            return
+        con = _conectar_catalogo()
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            op = _registrar_operacion_catalogo(con, nombre, puesto,
+                "ALTA INDIVIDUAL" if anterior is None else "MODIFICACIÓN INDIVIDUAL")
+            if anterior is None:
+                con.execute("INSERT INTO conceptos (clave,descripcion,unidad,precio_unitario,categoria,origen,activo) VALUES (?,?,?,?,?,'PERSONALIZADO',1)",
+                            (clave, descripcion, unidad, precio, categoria))
+                _registrar_cambio_catalogo(con, op, clave, "ALTA", None, nuevo)
+            else:
+                con.execute("UPDATE conceptos SET descripcion=?,unidad=?,precio_unitario=?,categoria=?,fecha_modificacion=CURRENT_TIMESTAMP,activo=1 WHERE id=?",
+                            (descripcion, unidad, precio, categoria, anterior["id"]))
+                _registrar_cambio_catalogo(con, op, clave, "MODIFICACIÓN", anterior, nuevo)
+            con.commit()
+        except Exception as error:
+            con.rollback()
+            messagebox.showerror("No se pudo guardar", str(error), parent=self)
+            return
+        finally:
+            con.close()
+        if self.al_guardar:
+            self.al_guardar()
+        messagebox.showinfo("Catálogo actualizado", "El cambio quedó registrado en el historial.", parent=self)
+        self.destroy()
+
+
+class VentanaAdministrarCatalogo(ctk.CTkToplevel):
+    def __init__(self, master):
+        super().__init__(master)
+        self.title("ACTUALIZAR CATÁLOGO DE CONCEPTOS")
+        self.geometry("1060x690")
+        self.minsize(900, 600)
+        self.configure(fg_color=COLOR_FONDO)
+        self.transient(master)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(2, weight=1)
+        ctk.CTkLabel(self, text="ADMINISTRACIÓN DEL CATÁLOGO MAESTRO DE CONCEPTOS",
+                     text_color=COLOR_ACENTO, font=ctk.CTkFont(size=13, weight="bold")).grid(
+                         row=0, column=0, padx=18, pady=12, sticky="w")
+        acciones = ctk.CTkFrame(self, fg_color=COLOR_PANEL)
+        acciones.grid(row=1, column=0, padx=14, pady=8, sticky="ew")
+        for col in range(3):
+            acciones.grid_columnconfigure(col, weight=1)
+        botones = [
+            ("AGREGAR UN CONCEPTO", self._agregar),
+            ("MODIFICAR POR CLAVE O DESCRIPCIÓN", self._buscar_modificar),
+            ("CARGAR EXCEL: AGREGAR / ACTUALIZAR", lambda: self._importar("fusionar")),
+            ("SUSTITUIR TODO EL CATÁLOGO", lambda: self._importar("reemplazar")),
+            ("DESCARGAR PLANTILLA EXCEL", lambda: _crear_plantilla_excel_catalogo(self)),
+            ("VER HISTORIAL DE ACTUALIZACIONES", self._historial)]
+        for i, (texto, comando) in enumerate(botones):
+            dorado = i in (3, 4)
+            ctk.CTkButton(acciones, text=texto, command=comando,
+                fg_color="#C49953" if dorado else "#6F1C33",
+                text_color="black" if dorado else "white",
+                height=38, font=ctk.CTkFont(size=10, weight="bold")).grid(
+                    row=i//3, column=i%3, padx=7, pady=7, sticky="ew")
+        panel = ctk.CTkFrame(self, fg_color=COLOR_PANEL)
+        panel.grid(row=2, column=0, padx=14, pady=10, sticky="nsew")
+        panel.grid_columnconfigure(0, weight=1)
+        panel.grid_rowconfigure(1, weight=1)
+        ctk.CTkLabel(panel, text="CATÁLOGO VIGENTE", text_color=COLOR_ACENTO).grid(
+            row=0, column=0, padx=12, pady=8, sticky="w")
+        filtros = ctk.CTkFrame(panel, fg_color="transparent")
+        filtros.grid(row=1, column=0, padx=10, pady=5, sticky="nsew")
+        filtros.grid_columnconfigure(0, weight=1)
+        self.buscar = ctk.CTkEntry(filtros, placeholder_text="Buscar por clave o descripción...")
+        self.buscar.grid(row=0, column=0, sticky="ew")
+        self.buscar.bind("<KeyRelease>", lambda _e: self._refrescar())
+        self.tree = ttk.Treeview(filtros, columns=("clave","descripcion","unidad","precio","categoria"),
+                                 show="headings", height=15)
+        for col, title, width in (("clave","CLAVE",110),("descripcion","DESCRIPCIÓN",470),
+                                  ("unidad","UNIDAD",80),("precio","PRECIO",110),("categoria","PARTIDA",150)):
+            self.tree.heading(col, text=title)
+            self.tree.column(col, width=width)
+        self.tree.grid(row=1, column=0, columnspan=2, sticky="nsew", pady=6)
+        sb = ttk.Scrollbar(filtros, orient="vertical", command=self.tree.yview)
+        sb.grid(row=1, column=2, sticky="ns")
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.bind("<Double-1>", lambda _e: self._editar())
+        self._refrescar()
+    def _refrescar(self):
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        for f in cargar_conceptos(solo_activos=True, filtro_texto=self.buscar.get()):
+            self.tree.insert("", "end", iid=str(f["id"]), values=(
+                f["clave"], f["descripcion"], f["unidad"],
+                format(float(f["precio_unitario"]), "$,.2f"), f.get("categoria") or ""))
+    def _agregar(self):
+        DialogoConceptoCoordinacion(self, al_guardar=self._refrescar)
+    def _buscar_modificar(self):
+        texto = self.buscar.get().strip()
+        if not texto:
+            messagebox.showinfo("Buscar", "Escribe una clave o descripción.", parent=self)
+            return
+        filas = cargar_conceptos(solo_activos=True, filtro_texto=texto)
+        if len(filas) == 1:
+            DialogoConceptoCoordinacion(self, concepto=filas[0], al_guardar=self._refrescar)
+        elif len(filas) > 1:
+            messagebox.showinfo("Selecciona", "Hay varios resultados. Selecciona uno en la tabla.", parent=self)
+        else:
+            messagebox.showinfo("Sin resultados", "No se encontró el concepto.", parent=self)
+    def _editar(self):
+        sel = self.tree.selection()
+        if sel:
+            concepto = obtener_concepto_por_id(int(sel[0]))
+            if concepto:
+                DialogoConceptoCoordinacion(self, concepto=concepto, al_guardar=self._refrescar)
+    def _importar(self, modo):
+        ruta = filedialog.askopenfilename(parent=self, title="Seleccionar catálogo Excel",
+            filetypes=[("Libros de Excel", "*.xlsx *.xlsm")])
+        if not ruta:
+            return
+        try:
+            _aplicar_excel_catalogo(self, ruta, modo)
+            self._refrescar()
+        except Exception as error:
+            messagebox.showerror("No se aplicó la actualización", str(error), parent=self)
+    def _historial(self):
+        con = _conectar_catalogo()
+        try:
+            ops = con.execute("SELECT * FROM catalogo_operaciones ORDER BY id DESC LIMIT 300").fetchall()
+            cambios = con.execute("SELECT * FROM catalogo_cambios ORDER BY id DESC LIMIT 2000").fetchall()
+        finally:
+            con.close()
+        mapa = {}
+        for c in cambios:
+            mapa.setdefault(c["operacion_id"], []).append(c)
+        w = ctk.CTkToplevel(self)
+        w.title("HISTORIAL DE ACTUALIZACIONES")
+        w.geometry("950x620")
+        w.grid_columnconfigure(0, weight=1)
+        w.grid_rowconfigure(1, weight=1)
+        ctk.CTkLabel(w, text="BITÁCORA DE CAMBIOS", text_color=COLOR_ACENTO).grid(
+            row=0, column=0, padx=12, pady=10, sticky="w")
+        caja = ctk.CTkTextbox(w, wrap="word")
+        caja.grid(row=1, column=0, padx=12, pady=8, sticky="nsew")
+        for op in ops:
+            caja.insert("end", "\n" + "="*75 + "\n")
+            caja.insert("end", "FECHA: " + op["fecha"] + "\nRESPONSABLE: " + op["responsable"] +
+                        "\nPUESTO: " + op["puesto"] + "\nOPERACIÓN: " + op["operacion"] + "\n")
+            for c in mapa.get(op["id"], []):
+                caja.insert("end", "\n" + c["accion"] + " — CLAVE " + c["clave"] +
+                            "\nANTERIOR: " + str(c["datos_anteriores"]) +
+                            "\nNUEVO: " + str(c["datos_nuevos"]) + "\n")
+        caja.configure(state="disabled")
+
+
 class VentanaFormatoSeguimiento(ctk.CTkToplevel):
     """Ventanas independientes para los formatos de Seguimiento a Ejecución."""
 
@@ -16783,12 +17047,20 @@ class AppExpediente(ctk.CTkToplevel):
             row=99, column=0, columnspan=2, padx=8, pady=(12, 18), sticky="ew")
         ctk.CTkButton(
             seccion_seguimiento,
-            text="PARA USO POR EL DEPARTAMENTO DE SEGUIMIENTO A EJECUCIÓN DE PROYECTOS",
+            text="PARA USO EXCLUSIVO DEL DEPARTAMENTO DE SEGUIMIENTO A EJECUCIÓN DE PROYECTOS",
             command=lambda: VentanaAccesoSeguimiento(self),
             fg_color="#6F1C33", hover_color="#551429",
-            width=324, height=36, corner_radius=6,
+            width=790, height=40, corner_radius=6,
+            font=ctk.CTkFont(size=11, weight="bold")
+        ).pack(padx=12, pady=(12, 6))
+        ctk.CTkButton(
+            seccion_seguimiento,
+            text="PARA USO EXCLUSIVO DE LA COORDINACIÓN",
+            command=lambda: VentanaAccesoCoordinacion(self),
+            fg_color="#C49953", hover_color="#a9833e", text_color="black",
+            width=500, height=40, corner_radius=6,
             font=ctk.CTkFont(size=12, weight="bold")
-        ).pack(padx=12, pady=10)
+        ).pack(padx=12, pady=(6, 12))
 
         try:
             lienzo = self.scroll._parent_canvas
