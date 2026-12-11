@@ -1,0 +1,16 @@
+name: Validate Expediente 1.4.5
+on:
+  push:
+    paths:
+      - 'ExpedienteObra comunitaria/EXPEDIENTE_UNITARIO_OBRA_COMUNITARIA_1_4_5.py'
+      - '.github/workflows/validate-expediente-1-4-5.yml'
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Compilar sintaxis
+        run: python -m py_compile "ExpedienteObra comunitaria/EXPEDIENTE_UNITARIO_OBRA_COMUNITARIA_1_4_5.py"
