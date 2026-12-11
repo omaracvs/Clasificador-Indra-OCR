@@ -17047,7 +17047,12 @@ class AppExpediente(ctk.CTkToplevel):
         if not aceptados:
             return
         sesion[tipo].extend(aceptados)
-        self._dibujar_vistas_documentos_cobi(tipo, vistas[tipo], sesion[tipo])
+        carpeta_guardados = self._ruta_documentos_cobi(prefijo) / (tipo + "_imagen")
+        guardados = sorted(
+            p for p in carpeta_guardados.iterdir()
+            if p.is_file() and p.suffix.lower() in (set(_EXTENSIONES_IMAGEN) | {".pdf"})
+        ) if carpeta_guardados.is_dir() else []
+        self._dibujar_vistas_documentos_cobi(tipo, vistas[tipo], guardados + sesion[tipo])
         if len(aceptados) == 1 and len(seleccion) == 1:
             self._preguntar_otro_documento_cobi(prefijo, tipo, sesion, vistas, ventana)
 
