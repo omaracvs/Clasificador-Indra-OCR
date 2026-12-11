@@ -17122,26 +17122,26 @@ class AppExpediente(ctk.CTkToplevel):
         botones = ctk.CTkFrame(confirmacion, fg_color="transparent")
         botones.pack(pady=8)
 
-        def aceptar():
+        def salir():
             confirmacion.destroy()
             if ventana.winfo_exists():
                 ventana.destroy()
                 self.lift()
                 self.focus_force()
 
-        def cancelar():
+        def regresar():
             confirmacion.destroy()
             if ventana.winfo_exists():
                 ventana.lift()
                 ventana.focus_force()
 
         ctk.CTkButton(
-            botones, text="ACEPTAR", command=aceptar,
+            botones, text="SALIR", command=salir,
             fg_color="#6F1C33", hover_color="#551429", text_color="white",
             width=145, height=36, font=ctk.CTkFont(size=10, weight="bold")
         ).pack(side="left", padx=7)
         ctk.CTkButton(
-            botones, text="SALIR", command=cancelar,
+            botones, text="REGRESAR", command=regresar,
             fg_color="#C49953", hover_color="#A9833E", text_color="black",
             width=145, height=36, font=ctk.CTkFont(size=10, weight="bold")
         ).pack(side="left", padx=7)
