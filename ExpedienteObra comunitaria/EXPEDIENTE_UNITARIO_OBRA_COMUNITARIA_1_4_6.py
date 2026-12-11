@@ -16787,8 +16787,8 @@ class AppExpediente(ctk.CTkToplevel):
                        "CURP", "TELÉFONO", "EDAD", "CORREO ELECTRÓNICO", "SEXO", "IDENTIFICACIÓN OFICIAL"]
         for c, texto in enumerate(encabezados):
             ctk.CTkLabel(f, text=texto, anchor="center", justify="center",
-                         font=ctk.CTkFont(family="Arial", size=8, weight="bold"),
-                         text_color=COLOR_ACENTO
+                         font=ctk.CTkFont(family="Arial", size=11, weight="bold"),
+                         text_color="#FFFFFF"
                          ).grid(row=1, column=c, padx=2, pady=(1, 0), sticky="nsew")
 
         def fila_rol(row, etiqueta):
