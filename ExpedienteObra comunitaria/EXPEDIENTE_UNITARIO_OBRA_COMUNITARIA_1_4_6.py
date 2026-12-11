@@ -16783,7 +16783,7 @@ class AppExpediente(ctk.CTkToplevel):
                      font=ctk.CTkFont(family="Arial", size= 8, weight="bold"),
                      text_color=COLOR_ACENTO
                      ).grid(row=0, column=0, columnspan=10, padx=6, pady=(4, 2), sticky="w")
-        encabezados = ["INTEGRANTE", "NOMBRE", "APELLIDO\\nPATERNO", "APELLIDO\\nMATERNO",
+        encabezados = ["INTEGRANTE", "NOMBRE", "APELLIDO\nPATERNO", "APELLIDO\nMATERNO",
                        "CURP", "TELÉFONO", "EDAD", "CORREO ELECTRÓNICO", "SEXO", "IDENTIFICACIÓN OFICIAL"]
         for c, texto in enumerate(encabezados):
             ctk.CTkLabel(f, text=texto, anchor="center", justify="center",
