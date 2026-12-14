@@ -16769,14 +16769,14 @@ def _obtener_faltantes_expediente(datos, raiz):
         if not _archivos_revision_faltantes(raiz, tipo, subcarpeta, extensiones):
             faltantes.append(etiqueta)
 
-    # El flujo de conclusión requiere una imagen válida por etapa y tres
-    # imágenes seleccionadas (una por etapa) para el Acta de Conclusión.
+    # Cada etapa debe contener las tres fotografías que se cargan desde
+    # la ventana central de proceso de obra.
     for etapa in ('ANTES', 'DURANTE', 'DESPUÉS'):
         imagenes = _archivos_revision_faltantes(
             raiz, 'AVANCE DE OBRA', etapa, _EXTENSIONES_IMAGEN)
-        if len(imagenes) < 1:
+        if len(imagenes) < 3:
             faltantes.append(
-                f'Avance de obra {etapa}: falta la imagen (se requiere 1)'
+                f'Avance de obra {etapa}: faltan {3 - len(imagenes)} imagen(es) (se requieren 3)'
             )
     imagenes_acta = _archivos_revision_faltantes(
         raiz, 'ACTA CONCLUSIÓN', None, _EXTENSIONES_IMAGEN)
@@ -16948,7 +16948,7 @@ class AppExpediente(ctk.CTkToplevel):
 
     def _actualizar_titulo_ventana(self, *_):
         folio = self.var_folio_encabezado.get().strip()
-        self.title(f"{APP_TITLE}  ·  {folio}" if folio else APP_TITLE)
+        self.title(f"{folio} — {APP_TITLE}" if folio else APP_TITLE)
 
     def _colorear_titulo_ventana(self):
         if os.name != "nt":
@@ -19239,7 +19239,8 @@ class AppExpediente(ctk.CTkToplevel):
             return
         if {etapa for etapa, _ in imagenes} != {'ANTES', 'DURANTE', 'DESPUÉS'}:
             messagebox.showwarning(
-                titulo, 'Primero guarda una imagen en cada botón de ANTES, DURANTE y DESPUÉS.', parent=padre)
+                titulo, 'Primero carga las tres imágenes de ANTES, DURANTE y DESPUÉS desde la ventana de proceso de obra.',
+                parent=padre)
             return
         if any(_imagenes_acta_guardadas(destino)) and not messagebox.askyesno(
                 titulo, 'Se reemplazarán las tres imágenes guardadas para el Acta Conclusión.\n\n'
