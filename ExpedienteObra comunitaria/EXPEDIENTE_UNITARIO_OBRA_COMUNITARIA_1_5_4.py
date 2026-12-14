@@ -18166,9 +18166,9 @@ class AppExpediente(ctk.CTkToplevel):
             cargar_miniatura()
             ctk.CTkButton(
                 tarjeta, text="REFRESCAR", command=cargar_miniatura,
-                fg_color="#6F1C33", hover_color="#551429", text_color="white",
-                height=25, width=126,
-                font=ctk.CTkFont(family="Arial", size=8, weight="bold")
+                fg_color=COLOR_PANEL, hover_color=COLOR_GUINDA,
+                text_color=COLOR_TEXTO, height=25, width=126,
+                font=ctk.CTkFont(family="Arial", size=9, weight="bold")
             ).grid(row=2, column=0, padx=5, pady=(2, 5))
             # Doble clic en la hoja abre el visor grande; REFRESCAR nunca lo abre.
             for widget in (marco_vista, *marco_vista.winfo_children()):
@@ -18181,7 +18181,7 @@ class AppExpediente(ctk.CTkToplevel):
         ).grid(row=7, column=0, pady=(7, 3))
         fila_vistas = ctk.CTkFrame(f, fg_color="transparent")
         fila_vistas.grid(row=8, column=0, padx=3, pady=(0, 8), sticky="ew")
-        for columna in range(5):
+        for columna in range(10):
             fila_vistas.grid_columnconfigure(columna, weight=1)
         vistas = [
             (clave, nombre, lambda clave=clave: self._vista_plantilla(clave))
@@ -18199,10 +18199,10 @@ class AppExpediente(ctk.CTkToplevel):
         for indice, (clave, nombre, accion) in enumerate(vistas):
             inicio = (indice // 5) * 5
             elementos_fila = min(5, total - inicio)
-            desplazamiento = (5 - elementos_fila) // 2
-            columna = desplazamiento + (indice % 5)
+            desplazamiento = (10 - elementos_fila * 2) // 2
+            columna = desplazamiento + (indice % 5) * 2
             crear_miniatura_documento(fila_vistas, clave, nombre, accion).grid(
-                row=indice // 5, column=columna, padx=4, pady=4)
+                row=indice // 5, column=columna, columnspan=2, padx=4, pady=4)
 
     def _hay_dos_imagenes_avance(self, etapa):
         """Comprueba que existan tres fotografías válidas para la etapa."""
