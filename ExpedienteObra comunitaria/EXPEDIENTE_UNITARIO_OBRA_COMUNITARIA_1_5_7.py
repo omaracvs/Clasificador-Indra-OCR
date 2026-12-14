@@ -18663,11 +18663,6 @@ class AppExpediente(ctk.CTkToplevel):
                             tarjeta, text=archivos[0].name, text_color=COLOR_TEXTO,
                             font=ctk.CTkFont(size=8), wraplength=145, justify="center"
                         ).pack(padx=5, pady=(0, 5))
-                        ctk.CTkButton(
-                            tarjeta, text="REFRESCAR VISTA PREVIA", command=refrescar,
-                            fg_color=COLOR_ACENTO, hover_color="#A9833E", text_color="black",
-                            width=145, height=25, font=ctk.CTkFont(size=8, weight="bold")
-                        ).pack(padx=5, pady=(0, 7))
                     else:
                         ctk.CTkLabel(
                             tarjeta, text="SIN IMAGEN", width=140, height=112,
@@ -18708,6 +18703,11 @@ class AppExpediente(ctk.CTkToplevel):
                         ctk.CTkLabel(
                             tarjeta, text=archivos[0].name, text_color=COLOR_TEXTO,
                             font=ctk.CTkFont(size=8), wraplength=145, justify="center"
+                        ).pack(padx=5, pady=(0, 4))
+                        ctk.CTkButton(
+                            tarjeta, text="REFRESCAR VISTA PREVIA", command=refrescar,
+                            fg_color=COLOR_ACENTO, hover_color="#A9833E", text_color="black",
+                            width=145, height=25, font=ctk.CTkFont(size=8, weight="bold")
                         ).pack(padx=5, pady=(0, 7))
 
         def cargar_repfot(numero):
@@ -18810,7 +18810,7 @@ class AppExpediente(ctk.CTkToplevel):
         ctk.CTkButton(
             f, text="CARGAR ESCANEO DE EXPEDIENTE SOCIAL",
             command=self._abrir_carga_expediente_social,
-            fg_color="#C49953", hover_color="#A9833E", text_color="black",
+            fg_color="#6F1C33", hover_color="#551429", text_color="white",
             width=390, height=40,
             font=ctk.CTkFont(family="Arial", size=11, weight="bold")
         ).grid(row=4, column=0, pady=(2, 1))
@@ -20787,9 +20787,21 @@ def _instalar_guardado_automatico_aceptar():
                 break
             actual = getattr(actual, "master", None)
         if texto == "ACEPTAR" and callable(comando) and propietario is not None:
+            try:
+                dialogo = self.winfo_toplevel()
+            except Exception:
+                dialogo = None
+
             def comando_con_guardado(*a, **k):
                 resultado = comando(*a, **k)
-                if resultado is not False:
+                dialogo_cerrado = False
+                try:
+                    dialogo_cerrado = dialogo is not None and not dialogo.winfo_exists()
+                except Exception:
+                    dialogo_cerrado = True
+                # Si el diálogo permanece abierto, es probable que su validación
+                # haya rechazado los datos y no corresponde guardar el intento.
+                if resultado is True or (resultado is not False and dialogo_cerrado):
                     try:
                         if propietario.winfo_exists():
                             propietario.after_idle(
