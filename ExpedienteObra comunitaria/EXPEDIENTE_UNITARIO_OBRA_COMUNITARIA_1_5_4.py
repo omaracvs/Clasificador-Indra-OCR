@@ -17244,29 +17244,43 @@ class AppExpediente(ctk.CTkToplevel):
             temporales.cleanup()
 
     def _cargar_expediente_inicial(self):
-        """Recupera la captura guardada de la carpeta del proyecto actual."""
+        """Recupera los datos de la base perteneciente a la carpeta abierta."""
         try:
+            ruta_db = _RutaPlantilla(DB_FILE)
+            if not ruta_db.is_file():
+                return
+
+            # Primero se intenta la coincidencia exacta del folio con el nombre
+            # de la carpeta del expediente.
             expediente = obtener_expediente_por_nombre_folio(self.nombre_proyecto)
+
             if expediente is None:
-                # Compatibilidad: un expediente antiguo puede tener un folio
-                # guardado diferente del nombre de su carpeta. Solo se acepta
-                # la alternativa si hay UN ÚNICO registro en esa base.
-                con = sqlite3.connect(DB_FILE)
+                # En expedientes históricos el folio puede haberse cambiado
+                # sin que coincida con el nombre de la carpeta. La base de datos
+                # ya está asociada a ESTA carpeta; por eso se recupera el registro
+                # más reciente de esa base en lugar de dejar la captura vacía
+                # cuando existen varios registros o folios distintos.
+                con = sqlite3.connect(str(ruta_db))
                 try:
                     con.row_factory = sqlite3.Row
                     registros = con.execute(
-                        "SELECT * FROM expedientes ORDER BY id LIMIT 2"
+                        "SELECT * FROM expedientes ORDER BY id DESC"
                     ).fetchall()
-                    if len(registros) == 1:
+                    if registros:
                         expediente = dict(registros[0])
                 finally:
                     con.close()
+
             if expediente is not None:
                 self._cargar_expediente_en_formulario(expediente)
+                if self.id_expediente_actual is None:
+                    raise RuntimeError(
+                        "Se encontró el registro, pero no se asignó su identificador."
+                    )
         except Exception as error:
             messagebox.showerror(
                 "Error al abrir expediente",
-                "No se pudieron recuperar todos los datos del expediente.\n\n"
+                "No se pudieron recuperar los datos guardados del expediente.\n\n"
                 f"Detalle: {error}", parent=self
             )
 
