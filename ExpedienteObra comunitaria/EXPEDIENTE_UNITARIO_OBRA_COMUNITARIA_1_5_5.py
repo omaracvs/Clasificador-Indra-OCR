@@ -18441,6 +18441,11 @@ class AppExpediente(ctk.CTkToplevel):
             try:
                 pdf = self._ruta_pdf_miniatura_documento(clave)
                 if pdf is None or not pdf.is_file() or pdf.stat().st_size <= 0:
+                    ctk.CTkLabel(
+                        marco, text="VISTA PREVIA NO GENERADA",
+                        text_color=COLOR_TEXTO_SECUNDARIO,
+                        font=ctk.CTkFont(size=9, weight="bold")
+                    ).grid(row=0, column=0, padx=6, pady=6)
                     return
                 import fitz
                 from io import BytesIO
@@ -18454,8 +18459,21 @@ class AppExpediente(ctk.CTkToplevel):
                 etiqueta = ctk.CTkLabel(marco, text="", image=foto)
                 etiqueta.image = foto
                 etiqueta.grid(row=0, column=0, padx=4, pady=4)
-            except Exception:
-                return
+            except Exception as exc:
+                ctk.CTkLabel(
+                    marco, text="NO SE PUDO CARGAR LA MINIATURA",
+                    text_color=COLOR_TEXTO_SECUNDARIO,
+                    font=ctk.CTkFont(size=8, weight="bold")
+                ).grid(row=0, column=0, padx=6, pady=6)
+
+        def abrir_documento():
+            accion()
+            def comprobar_generacion():
+                if getattr(self, "_generando_vista_plantilla", False):
+                    ventana.after(250, comprobar_generacion)
+                else:
+                    refrescar()
+            ventana.after(350, comprobar_generacion)
 
         botones = ctk.CTkFrame(ventana, fg_color="transparent")
         botones.grid(row=2, column=0, padx=10, pady=(7, 13))
@@ -18465,7 +18483,7 @@ class AppExpediente(ctk.CTkToplevel):
             width=190, height=36, font=ctk.CTkFont(size=10, weight="bold")
         ).pack(side="left", padx=5)
         ctk.CTkButton(
-            botones, text="ABRIR DOCUMENTO", command=accion,
+            botones, text="ABRIR DOCUMENTO", command=abrir_documento,
             fg_color=COLOR_ACENTO, hover_color="#A9833E", text_color="black",
             width=165, height=36, font=ctk.CTkFont(size=10, weight="bold")
         ).pack(side="left", padx=5)
