@@ -16784,7 +16784,7 @@ def _obtener_faltantes_expediente(datos, raiz):
         if not _archivos_revision_faltantes(raiz, tipo, subcarpeta, extensiones):
             faltantes.append(etiqueta)
 
-    # El flujo de conclusión requiere dos imágenes válidas por etapa y tres
+    # El flujo de conclusión requiere una imagen válida por etapa y tres
     # imágenes seleccionadas (una por etapa) para el Acta de Conclusión.
     for etapa in ('ANTES', 'DURANTE', 'DESPUÉS'):
         imagenes = _archivos_revision_faltantes(
@@ -18211,9 +18211,9 @@ class AppExpediente(ctk.CTkToplevel):
             for etapa in ('ANTES', 'DURANTE', 'DESPUÉS')
         }
         etiquetas = {
-            'ANTES': 'IMÁGENES DE\nANTES CARGADAS' if estados['ANTES'] else 'FALTA IMAGEN\nDE ANTES',
-            'DURANTE': 'IMÁGENES DE\nDURANTE CARGADAS' if estados['DURANTE'] else 'FALTA IMAGEN\nDE DURANTE',
-            'DESPUÉS': 'IMÁGENES DE\nDESPUÉS CARGADAS' if estados['DESPUÉS'] else 'FALTA IMAGEN\nDE DESPUÉS',
+            'ANTES': 'IMAGEN DE\nANTES CARGADA' if estados['ANTES'] else 'FALTA IMAGEN\nDE ANTES',
+            'DURANTE': 'IMAGEN DE\nDURANTE CARGADA' if estados['DURANTE'] else 'FALTA IMAGEN\nDE DURANTE',
+            'DESPUÉS': 'IMAGEN DE\nDESPUÉS CARGADA' if estados['DESPUÉS'] else 'FALTA IMAGEN\nDE DESPUÉS',
         }
         habilitados = {
             'ANTES': True,
