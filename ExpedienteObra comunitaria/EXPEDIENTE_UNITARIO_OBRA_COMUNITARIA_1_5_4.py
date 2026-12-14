@@ -16816,11 +16816,19 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             return re.sub(r"[^A-Z0-9]+", "", texto)
         for tabla in documento.tables:
             for fila in tabla.rows:
-                celdas = fila.cells
+                # Las celdas combinadas pueden aparecer repetidas en row.cells;
+                # se conserva el orden visual y se trabaja con cada celda real.
+                celdas = []
+                vistas = set()
+                for celda in fila.cells:
+                    if id(celda._tc) not in vistas:
+                        vistas.add(id(celda._tc))
+                        celdas.append(celda)
                 for indice, celda in enumerate(celdas[:-1]):
                     etiqueta = normalizar(celda.text)
                     for clave, valor in valores.items():
-                        if normalizar(clave) in etiqueta and valor not in (None, ""):
+                        clave_normalizada = normalizar(clave)
+                        if clave_normalizada and clave_normalizada in etiqueta and valor not in (None, ""):
                             destino = celdas[indice + 1]
                             destino.text = ""
                             destino.paragraphs[0].add_run(str(valor))
