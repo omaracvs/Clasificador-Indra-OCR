@@ -18128,7 +18128,7 @@ class AppExpediente(ctk.CTkToplevel):
             tarjeta.grid_propagate(False)
             tarjeta.grid_columnconfigure(0, weight=1)
             etiqueta = ctk.CTkLabel(
-                tarjeta, text=nombre.replace("\\n", " "),
+                tarjeta, text=nombre.replace("\n", " "),
                 font=ctk.CTkFont(family="Arial", size=9, weight="bold"),
                 text_color=COLOR_TEXTO, wraplength=148, justify="center")
             etiqueta.grid(row=0, column=0, padx=3, pady=(5, 3), sticky="ew")
