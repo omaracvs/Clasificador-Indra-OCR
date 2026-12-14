@@ -18139,7 +18139,7 @@ class AppExpediente(ctk.CTkToplevel):
                     fg_color="#8B8174"
                 ).place(x=4, y=7 + renglon * 7)
             etiqueta = ctk.CTkLabel(
-                tarjeta, text=nombre.replace("\\n", " "),
+                tarjeta, text=nombre.replace("\n", " "),
                 font=ctk.CTkFont(family="Arial", size=7, weight="bold"),
                 text_color=COLOR_TEXTO, wraplength=72, justify="center")
             etiqueta.grid(row=1, column=0, padx=2, pady=(1, 3), sticky="ew")
