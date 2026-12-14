@@ -18140,9 +18140,20 @@ class AppExpediente(ctk.CTkToplevel):
             marco_vista.grid_columnconfigure(0, weight=1)
             imagen_widget = None
             pdf = None
-            if clave and clave != "expediente_tecnico":
+            if clave:
                 try:
-                    pdf = self._carpeta_vistas_previa() / ("VISTA_" + clave.upper() + ".pdf")
+                    carpeta_previa = self._carpeta_vistas_previa()
+                    nombres_pdf = {
+                        "responsiva": "VISTA_RESPONSIVA_TECNICA.pdf",
+                        "cotizaciones": "VISTA_COTIZACIONES.pdf",
+                        "social": "VISTA_EXPEDIENTE_SOCIAL.pdf",
+                    }
+                    if clave == "expediente_tecnico":
+                        candidatos = list(carpeta_previa.glob("tecnico_*/*.pdf"))
+                        pdf = max(candidatos, key=lambda archivo: archivo.stat().st_mtime) if candidatos else None
+                    else:
+                        pdf = carpeta_previa / nombres_pdf.get(
+                            clave, "VISTA_" + clave.upper() + ".pdf")
                 except Exception:
                     pdf = None
             if pdf is not None and pdf.is_file():
@@ -18196,14 +18207,14 @@ class AppExpediente(ctk.CTkToplevel):
         fila_social = ctk.CTkFrame(f, fg_color="transparent")
         fila_social.grid(row=9, column=0, padx=3, pady=(2, 8))
         acciones_sociales = [
-            ("RESPONSIVA TÉCNICA",
+            ("responsiva", "RESPONSIVA TÉCNICA",
              lambda: self._vista_previa_documentos_adjuntos("RESPONSIVA TECNICA")),
-            ("COTIZACIONES",
+            ("cotizaciones", "COTIZACIONES",
              lambda: self._vista_previa_documentos_adjuntos("COTIZACIONES")),
-            ("EXPEDIENTE SOCIAL", self.imprimir_expediente_pdf),
+            ("social", "EXPEDIENTE SOCIAL", self.imprimir_expediente_pdf),
         ]
-        for i, (nombre, accion) in enumerate(acciones_sociales):
-            crear_miniatura_documento(fila_social, None, nombre, accion).grid(
+        for i, (clave, nombre, accion) in enumerate(acciones_sociales):
+            crear_miniatura_documento(fila_social, clave, nombre, accion).grid(
                 row=0, column=i, padx=4, pady=3)
         fila_social.grid_columnconfigure(0, weight=1)
         fila_social.grid_columnconfigure(1, weight=1)
