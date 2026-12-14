@@ -17070,6 +17070,9 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 messagebox.showwarning("REPORTE", f"No se completó la pareja {numero}; no se modificó la selección anterior.", parent=self)
                 return
             archivo = _RutaPlantilla(ruta)
+            if archivo.resolve().parent != carpeta.resolve():
+                messagebox.showwarning("REPORTE", f"Selecciona la fotografía dentro de la carpeta de {etapa}.", parent=self)
+                return
             if archivo.suffix.lower() not in _EXTENSIONES_IMAGEN:
                 messagebox.showwarning("REPORTE", "Selecciona una imagen PNG, JPG o JPEG.", parent=self)
                 return
@@ -17124,7 +17127,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
     def _generar_reporte_pdf(self):
         try:
             datos, total = self._datos_actuales_formato()
-            claves_foto = ("PREVIA 1", "POSTERIOR 1", "PREVIA 2", "POSTERIOR 2")
+            claves_foto = ("PREVIA 1", "PREVIA 2", "POSTERIOR 1", "POSTERIOR 2")
             if any(clave not in self._fotos_reporte for clave in claves_foto):
                 raise ValueError("Debes completar los dos botones: cada uno carga una imagen previa y una posterior.")
             seleccionadas = [self._fotos_reporte[clave] for clave in claves_foto]
