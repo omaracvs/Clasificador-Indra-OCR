@@ -18878,7 +18878,7 @@ class AppExpediente(ctk.CTkToplevel):
         ).grid(row=3, column=0, pady=(0, 5))
         ctk.CTkButton(
             f, text="CARGAR ESCANEO DE EXPEDIENTE SOCIAL",
-            command=self._abrir_carga_expediente_social,
+            command=self.insertar_expediente_social,
             fg_color="#6F1C33", hover_color="#551429", text_color="white",
             width=390, height=40,
             font=ctk.CTkFont(family="Arial", size=11, weight="bold")
