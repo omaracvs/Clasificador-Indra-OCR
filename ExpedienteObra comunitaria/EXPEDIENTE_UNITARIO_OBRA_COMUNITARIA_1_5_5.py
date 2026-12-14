@@ -15504,6 +15504,7 @@ class _VentanaPaginaInstitucional(ctk.CTkToplevel):
         except Exception as exc:
             self.lienzo.create_text(350, 200, text='No se pudo abrir la vista previa:\n'+str(exc),
                                     fill='white', width=600)
+        self.after_idle(lambda: _centrar_ventana_ctk(self))
 
     def _ir_a_pagina(self, _evento=None):
         try:
