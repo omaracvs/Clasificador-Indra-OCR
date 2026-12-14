@@ -20046,6 +20046,12 @@ class AppExpediente(ctk.CTkToplevel):
 
     def _abrir_carga_reporte_fotografico(self):
         """Carga cuatro fotografías con miniaturas, refresco y vista previa completa."""
+        if self.id_expediente_actual is None:
+            messagebox.showwarning(
+                "Sin expediente", "Guarda primero el expediente para cargar sus fotografías.",
+                parent=self
+            )
+            return
         ventana = ctk.CTkToplevel(self)
         ventana.title("REPORTE FOTOGRÁFICO")
         ventana.geometry("1000x520")
