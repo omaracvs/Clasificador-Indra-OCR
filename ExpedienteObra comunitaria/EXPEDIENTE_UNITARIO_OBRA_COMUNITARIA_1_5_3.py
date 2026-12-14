@@ -20,8 +20,8 @@ except ImportError:
     _OPENPYXL_OK = False
 from tkinter import messagebox, ttk, simpledialog, filedialog
 
-APP_TITLE = "EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.5.2"
-APP_VERSION = "v. 1.5.2"
+APP_TITLE = "EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.5.3"
+APP_VERSION = "v. 1.5.3"
 
 
 # IDENTIDAD VISUAL INSTITUCIONAL (interfaz del clasificador Indra 2.3.57)
