@@ -20225,57 +20225,48 @@ class AppExpediente(ctk.CTkToplevel):
         self._adjuntar_imagenes_avance('DESPUÉS')
 
     def _abrir_carga_imagenes_proceso(self):
-        """Ventana única para administrar tres fotografías de cada etapa de obra."""
+        """Ventana única para administrar de cuatro a ocho fotos por etapa."""
         ventana = ctk.CTkToplevel(self)
         ventana.title("CARGAR IMÁGENES DE PROCESO DE OBRA")
-        ventana.geometry("850x430")
-        ventana.minsize(790, 400)
+        ventana.geometry("980x570")
+        ventana.minsize(900, 520)
         ventana.transient(self)
         for columna in range(3):
             ventana.grid_columnconfigure(columna, weight=1)
         self._ventana_carga_proceso = ventana
         ctk.CTkLabel(
-            ventana, text="CARGAR TRES IMÁGENES PARA CADA ETAPA DEL PROCESO DE OBRA",
+            ventana, text="CARGAR DE 4 A 8 IMÁGENES PARA CADA ETAPA DEL PROCESO DE OBRA",
             font=ctk.CTkFont(family="Arial", size=11, weight="bold"),
             text_color=COLOR_ACENTO
         ).grid(row=0, column=0, columnspan=3, padx=12, pady=(14, 10))
-
         contenedores = {}
         referencias = []
-        acciones = {
-            "ANTES": self.insertar_imagen_antes,
-            "DURANTE": self.insertar_imagen_durante,
-            "DESPUÉS": self.insertar_imagen_despues,
-        }
+        acciones = {"ANTES": self.insertar_imagen_antes,
+                    "DURANTE": self.insertar_imagen_durante,
+                    "DESPUÉS": self.insertar_imagen_despues}
         for columna, etapa in enumerate(("ANTES", "DURANTE", "DESPUÉS")):
             grupo = ctk.CTkFrame(ventana, fg_color=COLOR_PANEL)
-            grupo.grid(row=1, column=columna, padx=8, pady=8, sticky="nsew")
-            for subcolumna in range(3):
+            grupo.grid(row=1, column=columna, padx=7, pady=7, sticky="nsew")
+            for subcolumna in range(4):
                 grupo.grid_columnconfigure(subcolumna, weight=1)
-            ctk.CTkLabel(
-                grupo, text=etapa, font=ctk.CTkFont(size=10, weight="bold"),
-                text_color=COLOR_TEXTO
-            ).grid(row=0, column=0, columnspan=3, pady=(10, 5))
+            ctk.CTkLabel(grupo, text=etapa, font=ctk.CTkFont(size=10, weight="bold"),
+                         text_color=COLOR_TEXTO).grid(row=0, column=0, columnspan=4, pady=(9, 4))
             contenedor = ctk.CTkFrame(grupo, fg_color="transparent")
-            contenedor.grid(row=2, column=0, columnspan=3, pady=8)
+            contenedor.grid(row=2, column=0, columnspan=4, pady=5)
             contenedores[etapa] = contenedor
-
             def cargar(etapa_actual=etapa, funcion=acciones[etapa]):
                 funcion()
                 refrescar(etapa_actual)
-
             ctk.CTkButton(
-                grupo, text="CARGAR 3 IMÁGENES", command=cargar,
+                grupo, text="CARGAR 4 A 8 IMÁGENES", command=cargar,
                 fg_color="#6F1C33", hover_color="#551429", text_color="white",
-                width=190, height=34, font=ctk.CTkFont(size=9, weight="bold")
-            ).grid(row=1, column=0, columnspan=3, pady=5)
+                width=220, height=34, font=ctk.CTkFont(size=9, weight="bold")
+            ).grid(row=1, column=0, columnspan=4, pady=5)
             ctk.CTkButton(
-                grupo, text="REFRESCAR VISTA PREVIA",
-                command=lambda e=etapa: refrescar(e),
+                grupo, text="REFRESCAR VISTA PREVIA", command=lambda e=etapa: refrescar(e),
                 fg_color="#C49953", hover_color="#A9833E", text_color="black",
-                width=190, height=26, font=ctk.CTkFont(size=8, weight="bold")
-            ).grid(row=3, column=0, columnspan=3, pady=(0, 7))
-
+                width=220, height=26, font=ctk.CTkFont(size=8, weight="bold")
+            ).grid(row=3, column=0, columnspan=4, pady=(3, 8))
         def refrescar(etapa):
             grupo = contenedores[etapa]
             for widget in grupo.winfo_children():
@@ -20283,37 +20274,48 @@ class AppExpediente(ctk.CTkToplevel):
             try:
                 carpeta = _carpeta_adjuntos(
                     self._directorio_expediente_adjuntos(), "AVANCE DE OBRA") / etapa
-                archivos = _archivos_adjuntos(carpeta, _EXTENSIONES_IMAGEN)[:3]
+                archivos = _archivos_adjuntos(carpeta, _EXTENSIONES_IMAGEN)[:8]
             except (ValueError, OSError):
                 archivos = []
-            for indice in range(3):
+            for indice in range(8):
+                fila, columna = divmod(indice, 4)
                 if indice < len(archivos):
                     try:
                         from PIL import ImageOps
                         with Image.open(archivos[indice]) as original:
                             muestra = ImageOps.exif_transpose(original).convert("RGB")
-                            muestra.thumbnail((92, 92))
+                            muestra.thumbnail((66, 66))
                         foto = ctk.CTkImage(light_image=muestra, dark_image=muestra, size=muestra.size)
-                        etiqueta = ctk.CTkLabel(grupo, text="", image=foto, width=96, height=96)
+                        etiqueta = ctk.CTkLabel(grupo, text="", image=foto, width=68, height=68)
                         etiqueta.image = foto
                         referencias.append(foto)
                     except Exception:
-                        etiqueta = ctk.CTkLabel(grupo, text="NO DISPONIBLE", width=96, height=96)
+                        etiqueta = ctk.CTkLabel(grupo, text="NO DISPONIBLE", width=68, height=68)
                 else:
-                    etiqueta = ctk.CTkLabel(grupo, text="SIN IMAGEN", width=96, height=96)
-                etiqueta.grid(row=0, column=indice, padx=3, pady=3)
-
+                    etiqueta = ctk.CTkLabel(grupo, text="SIN IMAGEN", width=68, height=68)
+                etiqueta.grid(row=fila, column=columna, padx=2, pady=2)
         for etapa in ("ANTES", "DURANTE", "DESPUÉS"):
             refrescar(etapa)
-
         def cerrar():
+            if self.id_expediente_actual is not None:
+                pendientes = []
+                raiz_avance = _carpeta_adjuntos(self._directorio_expediente_adjuntos(), "AVANCE DE OBRA")
+                for etapa in ("ANTES", "DURANTE", "DESPUÉS"):
+                    cantidad = len(_archivos_adjuntos(raiz_avance / etapa, _EXTENSIONES_IMAGEN))
+                    if cantidad < 4:
+                        pendientes.append(f"{etapa}: {cantidad} de 4 mínimo")
+                if pendientes:
+                    messagebox.showwarning(
+                        "FALTAN IMÁGENES",
+                        "No puedes cerrar esta ventana hasta cargar al menos cuatro imágenes por etapa.\\n\\n"
+                        + "\\n".join(pendientes), parent=ventana)
+                    return
             self._ventana_carga_proceso = None
             ventana.destroy()
         ctk.CTkButton(
-            ventana, text="CERRAR", command=cerrar,
-            fg_color="#C49953", hover_color="#a9833e", text_color="black",
-            width=130, height=34
-        ).grid(row=2, column=0, columnspan=3, pady=(8, 14))
+            ventana, text="CERRAR", command=cerrar, fg_color="#C49953",
+            hover_color="#a9833e", text_color="black", width=130, height=34
+        ).grid(row=2, column=0, columnspan=3, pady=(8, 12))
         ventana.protocol("WM_DELETE_WINDOW", cerrar)
         ventana.after_idle(lambda: _centrar_ventana_ctk(ventana))
         ventana.grab_set()
