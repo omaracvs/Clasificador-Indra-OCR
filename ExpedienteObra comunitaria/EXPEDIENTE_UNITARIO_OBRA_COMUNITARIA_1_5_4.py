@@ -15379,6 +15379,19 @@ def _generar_expediente_completo_pdf(padre, datos_formulario, raiz, informar):
         if pdf_final.exists():
             pdf_final.unlink()
         combinado.save(str(pdf_final), garbage=3, deflate=True)
+    # Conserva una copia vigente del expediente técnico generado para que la
+    # revisión de faltantes pueda reconocer macro y micro localización.
+    try:
+        raiz_real = padre._directorio_expediente_adjuntos()
+        carpeta_salida = raiz_real / _CARPETA_IMPRESION
+        carpeta_salida.mkdir(parents=True, exist_ok=True)
+        destino_tecnico = carpeta_salida / "EXPEDIENTE TÉCNICO.pdf"
+        temporal_tecnico = carpeta_salida / "EXPEDIENTE TÉCNICO.tmp.pdf"
+        shutil.copy2(str(pdf_final), str(temporal_tecnico))
+        os.replace(str(temporal_tecnico), str(destino_tecnico))
+    except Exception:
+        # La vista previa debe poder abrirse aunque falle la copia persistente.
+        pass
     return pdf_final
 
 
@@ -18387,7 +18400,12 @@ class AppExpediente(ctk.CTkToplevel):
             fg_color="#6F1C33", hover_color="#551429", text_color="white",
             width=390, height=40,
             font=ctk.CTkFont(family="Arial", size=11, weight="bold")
-        ).grid(row=2, column=0, pady=(5, 8))
+        ).grid(row=2, column=0, pady=(5, 1))
+        ctk.CTkLabel(
+            f, text="ANTES        DURANTE        DESPUÉS",
+            font=ctk.CTkFont(family="Arial", size=8),
+            text_color="#969096"
+        ).grid(row=3, column=0, pady=(0, 7))
 
         fila_captura = ctk.CTkFrame(f, fg_color="transparent")
         fila_captura.grid(row=6, column=0, padx=2, pady=(2, 2))
