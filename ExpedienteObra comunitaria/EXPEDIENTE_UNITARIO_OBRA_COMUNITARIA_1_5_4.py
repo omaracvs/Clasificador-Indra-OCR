@@ -17220,13 +17220,15 @@ class AppExpediente(ctk.CTkToplevel):
         crear_tabla_presupuesto()
         crear_tabla_generadores()        
         self.id_expediente_actual = None      
+        # Debe existir antes de construir las miniaturas: su carga inicial
+        # solicita la carpeta temporal de vistas previas.
+        self._temporales_vistas = None
         self._construir_interfaz()
         self._cargar_catalogos()
         # Si el proyecto ya fue capturado, abrir TODOS sus datos al entrar
         # desde la ventana principal (doble clic o botón ABRIR).
         self._cargar_expediente_inicial()
         self._datos_guardados = self._datos_formulario()
-        self._temporales_vistas = None
         raiz = _RutaPlantilla(DB_FILE).resolve().parent
         for nombre in (_CARPETA_IMPRESION, _CARPETA_SOCIAL, _CARPETA_IMAGENES):
             (raiz / nombre).mkdir(exist_ok=True)
