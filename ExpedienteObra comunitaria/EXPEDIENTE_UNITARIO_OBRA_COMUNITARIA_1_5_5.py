@@ -16657,6 +16657,8 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         # Fecha del Acta: selectores manuales de día, mes y año.
         fecha = ctk.CTkFrame(contenido, fg_color="transparent")
         fecha.grid(row=1, column=0, pady=(2, 5))
+        for columna in range(4):
+            fecha.grid_columnconfigure(columna, weight=1)
         ctk.CTkLabel(fecha, text="FECHA DEL ACTA:", text_color=COLOR_TEXTO,
                      font=ctk.CTkFont(size=9, weight="bold")).grid(row=0, column=0, padx=5)
         dias = [str(i) for i in range(1, 32)]
@@ -18727,7 +18729,7 @@ class AppExpediente(ctk.CTkToplevel):
                 fg_color="#C49953" if dorado else "#6F1C33",
                 hover_color="#A9833E" if dorado else "#551429",
                 text_color="black" if dorado else "white",
-                width=112, height=38,
+                width=80, height=38,
                 font=ctk.CTkFont(family="Arial", size=8, weight="bold")
             )
 
@@ -19719,7 +19721,7 @@ class AppExpediente(ctk.CTkToplevel):
         if nombre:
             carpeta = carpeta / nombre
         opciones = {
-            'parent': self,
+            'parent': dialog_parent,
             'title': ('REEMPLAZAR TODOS LOS ADJUNTOS DE ' if multiples else 'REEMPLAZAR ')
                      + (nombre or tipo),
             'filetypes': [('Archivos admitidos', ' '.join('*' + ext for ext in extensiones))],
@@ -20068,7 +20070,7 @@ class AppExpediente(ctk.CTkToplevel):
                 tarjeta, text=f"IMAGEN {indice}",
                 font=ctk.CTkFont(size=10, weight="bold"), text_color=COLOR_ACENTO
             ).pack(padx=6, pady=(9, 4))
-            vista = ctk.CTkFrame(vista_parent if False else tarjeta, width=175, height=150,
+            vista = ctk.CTkFrame(tarjeta, width=175, height=150,
                                  fg_color=COLOR_LOG, corner_radius=3)
             vista.pack(padx=8, pady=4)
             vista.pack_propagate(False)
