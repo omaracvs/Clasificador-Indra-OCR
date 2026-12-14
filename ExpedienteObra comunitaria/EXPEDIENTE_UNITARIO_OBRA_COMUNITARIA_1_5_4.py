@@ -16023,6 +16023,23 @@ def _crear_acta_conclusion(datos, salida, total_presupuesto):
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from PIL import ImageOps
     documento = Document(str(_buscar_plantilla_conclusion()))
+    dia = _valor_plantilla(datos, 'fecha_acta_dia')
+    mes = _valor_plantilla(datos, 'fecha_acta_mes')
+    anio = _valor_plantilla(datos, 'fecha_acta_anio')
+    if dia and mes and anio:
+        fecha_acta = f'{dia} DE {mes.upper()} DE {anio}'
+        parrafos_fecha = list(documento.paragraphs)
+        for tabla_fecha in documento.tables:
+            for fila_fecha in tabla_fecha.rows:
+                for celda_fecha in fila_fecha.cells:
+                    parrafos_fecha.extend(celda_fecha.paragraphs)
+        for parrafo_fecha in parrafos_fecha:
+            texto_fecha = unicodedata.normalize('NFD', parrafo_fecha.text.upper())
+            texto_fecha = ''.join(c for c in texto_fecha if unicodedata.category(c) != 'Mn')
+            if 'NO HABIENDO MAS QUE AGREGAR' in texto_fecha and 'SE FIRMA DE CONFORMIDAD' in texto_fecha:
+                if fecha_acta not in parrafo_fecha.text.upper():
+                    parrafo_fecha.add_run(' ' + fecha_acta)
+                break
     if len(documento.tables) < 4:
         raise ValueError('La plantilla de conclusión no contiene las cuatro tablas esperadas.')
     _encabezado_acta_conclusion(documento)
@@ -16574,7 +16591,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         self.focus_force()
         self.attributes("-topmost", True)
         self.after(300, lambda: self.attributes("-topmost", False))
-        self.geometry("900x540" if tipo == "CONCLUSION" else "760x420")
+        self.geometry("900x540" if tipo == "CONCLUSION" else ("980x650" if tipo == "REPORTE" else "760x420"))
         self.minsize(700, 420)
         self.grid_columnconfigure(0, weight=1)
         self.protocol("WM_DELETE_WINDOW", self._cerrar)
@@ -16590,12 +16607,10 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         if tipo == "CONCLUSION":
             self.master._ventana_conclusion = self
             self._construir_conclusion()
-        else:
-            ctk.CTkLabel(
-                self, text="VENTANA DE TRABAJO",
-                font=ctk.CTkFont(size=8, weight="bold"),
-                text_color=COLOR_TEXTO
-            ).grid(row=1, column=0, pady=24)
+        elif tipo == "RECIBO":
+            self._construir_recibo()
+        elif tipo == "REPORTE":
+            self._construir_reporte()
 
     def _construir_conclusion(self):
         contenido = ctk.CTkFrame(self, fg_color=COLOR_PANEL, corner_radius=8)
@@ -16669,6 +16684,254 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             len(_HOJAS_VISTA_PREVIA) + 4
         ).pack()
 
+    def _datos_actuales_formato(self):
+        datos = obtener_expediente_por_id(self.master.id_expediente_actual) or {}
+        datos.update(self.master._datos_formulario())
+        total = sum((Decimal(str(x.get('total') or 0))
+                     for x in cargar_partidas(self.master.id_expediente_actual)), Decimal('0'))
+        return datos, total
+
+    def _construir_recibo(self):
+        ctk.CTkLabel(
+            self, text="RECIBO DE ENTREGA DE AYUDA SOCIAL",
+            font=ctk.CTkFont(size=12, weight="bold"), text_color=COLOR_ACENTO
+        ).grid(row=1, column=0, padx=14, pady=(16, 8))
+        marco = ctk.CTkFrame(self, fg_color=COLOR_PANEL)
+        marco.grid(row=2, column=0, padx=18, pady=8, sticky="ew")
+        ctk.CTkLabel(marco, text="FECHA DE ENTREGA DE AYUDA SOCIAL",
+                     font=ctk.CTkFont(size=10, weight="bold")).grid(
+                         row=0, column=0, columnspan=3, padx=8, pady=(12, 6))
+        dias = [str(i) for i in range(1, 32)]
+        meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+                 "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"]
+        anios = [str(i) for i in range(2020, datetime.now().year + 6)]
+        hoy = datetime.now()
+        self.recibo_dia = ctk.CTkComboBox(marco, values=dias, width=78, state="readonly")
+        self.recibo_mes = ctk.CTkComboBox(marco, values=meses, width=145, state="readonly")
+        self.recibo_anio = ctk.CTkComboBox(marco, values=anios, width=95, state="readonly")
+        self.recibo_dia.set(str(hoy.day))
+        self.recibo_mes.set(meses[hoy.month - 1])
+        self.recibo_anio.set(str(hoy.year))
+        self.recibo_dia.grid(row=1, column=0, padx=8, pady=(0, 14))
+        self.recibo_mes.grid(row=1, column=1, padx=8, pady=(0, 14))
+        self.recibo_anio.grid(row=1, column=2, padx=8, pady=(0, 14))
+        botones = ctk.CTkFrame(self, fg_color="transparent")
+        botones.grid(row=3, column=0, pady=(12, 18))
+        ctk.CTkButton(
+            botones, text="GENERAR RECIBO EN PDF", command=self._generar_recibo_pdf,
+            fg_color="#6F1C33", hover_color="#551429", width=230, height=38
+        ).pack(side="left", padx=8)
+        ctk.CTkButton(
+            botones, text="SALIR", command=self._cerrar,
+            fg_color="#C49953", hover_color="#a9833e", text_color="black",
+            width=130, height=38
+        ).pack(side="left", padx=8)
+
+    def _construir_reporte(self):
+        self.geometry("980x650")
+        self.minsize(850, 590)
+        ctk.CTkLabel(
+            self, text="REPORTE DE AVANCE FÍSICO-FINANCIERO",
+            font=ctk.CTkFont(size=12, weight="bold"), text_color=COLOR_ACENTO
+        ).grid(row=1, column=0, padx=14, pady=(12, 5))
+        marco = ctk.CTkFrame(self, fg_color=COLOR_PANEL)
+        marco.grid(row=2, column=0, padx=14, pady=6, sticky="ew")
+        ctk.CTkLabel(marco, text="NÚMERO DE REPORTE",
+                     font=ctk.CTkFont(size=9, weight="bold")).grid(row=0, column=0, padx=8, pady=8)
+        self.combo_numero_reporte = ctk.CTkComboBox(
+            marco, values=["1 de 1", "1 de 2", "2 de 2", "1 de 3", "2 de 3", "3 de 3"],
+            width=130, state="readonly")
+        self.combo_numero_reporte.set("1 de 1")
+        self.combo_numero_reporte.grid(row=0, column=1, padx=8, pady=8)
+        ctk.CTkLabel(
+            marco, text="Selecciona 2 imágenes para CONDICIÓN PREVIA (ANTES) y 2 para CONDICIÓN POSTERIOR (DESPUÉS).",
+            font=ctk.CTkFont(size=9), text_color=COLOR_TEXTO_SECUNDARIO,
+            wraplength=720, justify="left"
+        ).grid(row=1, column=0, columnspan=2, padx=10, pady=(4, 10), sticky="w")
+        try:
+            raiz = self.master._directorio_expediente_adjuntos()
+            avance = _carpeta_adjuntos(raiz, "AVANCE DE OBRA")
+            imagenes = _imagenes_avance_para_acta(avance)
+        except Exception:
+            imagenes = []
+        self._opciones_foto_reporte = {
+            "ANTES": [p for etapa, p in imagenes if etapa == "ANTES"],
+            "DESPUÉS": [p for etapa, p in imagenes if etapa == "DESPUÉS"],
+        }
+        self._combos_foto_reporte = []
+        selector = ctk.CTkFrame(self, fg_color=COLOR_PANEL)
+        selector.grid(row=3, column=0, padx=14, pady=6, sticky="ew")
+        for columna in range(4):
+            selector.grid_columnconfigure(columna, weight=1)
+        especificaciones = [
+            ("PREVIA 1", "ANTES", 0), ("PREVIA 2", "ANTES", 1),
+            ("POSTERIOR 1", "DESPUÉS", 0), ("POSTERIOR 2", "DESPUÉS", 1),
+        ]
+        for columna, (etiqueta, etapa, indice_inicial) in enumerate(especificaciones):
+            ctk.CTkLabel(selector, text=etiqueta,
+                         font=ctk.CTkFont(size=9, weight="bold")).grid(
+                             row=0, column=columna, padx=5, pady=(12, 4))
+            archivos = self._opciones_foto_reporte[etapa]
+            opciones = [f"{i+1}. {p.name}" for i, p in enumerate(archivos)]
+            combo = ctk.CTkComboBox(
+                selector, values=opciones or ["SIN IMÁGENES CARGADAS"],
+                width=205, state="readonly")
+            if opciones:
+                combo.set(opciones[min(indice_inicial, len(opciones)-1)])
+            else:
+                combo.set("SIN IMÁGENES CARGADAS")
+            combo.grid(row=1, column=columna, padx=5, pady=(0, 12), sticky="ew")
+            self._combos_foto_reporte.append((combo, etapa))
+        botones = ctk.CTkFrame(self, fg_color="transparent")
+        botones.grid(row=4, column=0, pady=(12, 16))
+        ctk.CTkButton(
+            botones, text="GENERAR REPORTE EN PDF", command=self._generar_reporte_pdf,
+            fg_color="#6F1C33", hover_color="#551429", width=230, height=38
+        ).pack(side="left", padx=8)
+        ctk.CTkButton(
+            botones, text="SALIR", command=self._cerrar,
+            fg_color="#C49953", hover_color="#a9833e", text_color="black",
+            width=130, height=38
+        ).pack(side="left", padx=8)
+
+    def _rellenar_formato_word(self, documento, valores):
+        """Rellena la celda a la derecha de cada etiqueta sin alterar el machote."""
+        import unicodedata as _ud
+        def normalizar(texto):
+            texto = _ud.normalize("NFD", str(texto or "").upper())
+            texto = "".join(c for c in texto if _ud.category(c) != "Mn")
+            return re.sub(r"[^A-Z0-9]+", "", texto)
+        for tabla in documento.tables:
+            for fila in tabla.rows:
+                celdas = fila.cells
+                for indice, celda in enumerate(celdas[:-1]):
+                    etiqueta = normalizar(celda.text)
+                    for clave, valor in valores.items():
+                        if normalizar(clave) in etiqueta and valor not in (None, ""):
+                            destino = celdas[indice + 1]
+                            destino.text = ""
+                            destino.paragraphs[0].add_run(str(valor))
+                            break
+
+    def _guardar_formato_pdf(self, documento, nombre):
+        import tempfile
+        from docx.shared import Pt
+        raiz = self.master._directorio_expediente_adjuntos()
+        destino = _destino_pdf_expediente(raiz, nombre + " - " + self.master._folio_para_archivo())
+        with tempfile.TemporaryDirectory(prefix="formato_seguimiento_", dir=str(raiz)) as temporal:
+            docx = _RutaPlantilla(temporal) / (nombre + ".docx")
+            pdf = _RutaPlantilla(temporal) / (nombre + ".pdf")
+            documento.save(str(docx))
+            _pdf_desde_office(docx, pdf)
+            if not pdf.is_file() or pdf.stat().st_size <= 0:
+                raise RuntimeError("No se obtuvo el PDF del formato.")
+            shutil.copy2(str(pdf), str(destino))
+        _abrir_pdf_generado(destino, self)
+        return destino
+
+    def _generar_recibo_pdf(self):
+        try:
+            dia, mes, anio = self.recibo_dia.get(), self.recibo_mes.get(), self.recibo_anio.get()
+            if not (dia and mes and anio):
+                raise ValueError("Selecciona día, mes y año de la entrega.")
+            datos, total = self._datos_actuales_formato()
+            from docx import Document
+            plantilla = _buscar_plantilla_institucional("RECIBO DE AYUDA SOCIAL.docx", "WORD")
+            documento = Document(str(plantilla))
+            tesorera = " ".join(_valor_plantilla(datos, "cobi_tes_" + campo)
+                                for campo in ("nombre", "ap_pat", "ap_mat")).strip()
+            valores = {
+                "FOLIO DE PROYECTO": _valor_plantilla(datos, "nombre_folio"),
+                "NOMBRE DEL PROYECTO": _valor_plantilla(datos, "nombre_proyecto"),
+                "IMPORTE TOTAL DEL PROYECTO": "$ " + f"{total:,.2f}",
+                "IMPORTE A LA LETRA": _importe_letra_conclusion(total),
+                "MICRORREGIÓN": _valor_plantilla(datos, "microrregion"),
+                "MUNICIPIO": _valor_plantilla(datos, "municipio"),
+                "NOMBRE DE LA TESORERA": tesorera,
+                "FECHA DE ENTREGA DE LA AYUDA SOCIAL": f"{dia} DE {mes} DE {anio}",
+            }
+            self._rellenar_formato_word(documento, valores)
+            _encabezado_acta_conclusion(documento)
+            destino = self._guardar_formato_pdf(documento, "RECIBO DE AYUDA SOCIAL")
+            messagebox.showinfo("RECIBO", "Se generó el recibo en PDF:\n" + str(destino), parent=self)
+        except Exception as exc:
+            messagebox.showerror("RECIBO", "No fue posible generar el recibo.\n" + str(exc), parent=self)
+
+    def _generar_reporte_pdf(self):
+        try:
+            datos, total = self._datos_actuales_formato()
+            seleccionadas = []
+            for combo, etapa in self._combos_foto_reporte:
+                opciones = self._opciones_foto_reporte[etapa]
+                etiqueta = combo.get()
+                indice = next((i for i, p in enumerate(opciones)
+                               if f"{i+1}. {p.name}" == etiqueta), None)
+                if indice is None:
+                    raise ValueError("Debes seleccionar las cuatro imágenes del reporte.")
+                seleccionadas.append(opciones[indice])
+            if len(set(seleccionadas)) != 4:
+                raise ValueError("No puedes repetir una fotografía en el mismo reporte.")
+            if sum(1 for combo, etapa in self._combos_foto_reporte
+                   if etapa == "ANTES" and combo.get() != "SIN IMÁGENES CARGADAS") != 2:
+                raise ValueError("Selecciona dos imágenes de CONDICIÓN PREVIA.")
+            from docx import Document
+            plantilla = _buscar_plantilla_institucional("Primer_Reporte.docx", "WORD")
+            documento = Document(str(plantilla))
+            folio_reporte = self.combo_numero_reporte.get()
+            hoy = datetime.now().strftime("%d/%m/%Y")
+            presidente = " ".join(_valor_plantilla(datos, "cobi_pres_" + campo)
+                                  for campo in ("nombre", "ap_pat", "ap_mat")).strip()
+            tesorera = " ".join(_valor_plantilla(datos, "cobi_tes_" + campo)
+                                for campo in ("nombre", "ap_pat", "ap_mat")).strip()
+            valores = {
+                "FOLIO DE PROYECTO": _valor_plantilla(datos, "nombre_folio"),
+                "NÚMERO DE REPORTE": folio_reporte,
+                "FECHA DE REPORTE": hoy,
+                "PRESIDENTA (E)": presidente,
+                "TESORERA": tesorera,
+                "NOMBRE DEL PROYECTO": _valor_plantilla(datos, "nombre_proyecto"),
+                "APORTACIÓN ESTATAL": "$ " + f"{total:,.2f}",
+                "ORIGEN": "ESTATAL",
+                "VERTIENTE": _valor_plantilla(datos, "vertiente"),
+                "RUBRO": _valor_plantilla(datos, "rubro"),
+                "CALLE": _valor_plantilla(datos, "calle"),
+                "NÚMERO INTERIOR": _valor_plantilla(datos, "numero_interior"),
+                "COLONIA": _valor_plantilla(datos, "colonia"),
+                "CÓDIGO POSTAL": _valor_plantilla(datos, "codigo_postal"),
+                "LOCALIDAD": _valor_plantilla(datos, "localidad"),
+                "MUNICIPIO": _valor_plantilla(datos, "municipio"),
+                "DELEGACIÓN": _valor_plantilla(datos, "delegado"),
+                "GEORREFERENCIA": _valor_plantilla(datos, "latitud_longitud"),
+            }
+            self._rellenar_formato_word(documento, valores)
+            # Las cuatro fotografías ocupan los dos recuadros previos y los dos posteriores.
+            celdas_previa, celdas_posterior = [], []
+            vistos = set()
+            for tabla in documento.tables:
+                for fila in tabla.rows:
+                    for celda in fila.cells:
+                        identidad = id(celda._tc)
+                        if identidad in vistos:
+                            continue
+                        vistos.add(identidad)
+                        texto = celda.text.upper()
+                        if "CONDICIÓN PREVIA" in texto or "CONDICION PREVIA" in texto:
+                            celdas_previa.append(celda)
+                        elif "CONDICIÓN POSTERIOR" in texto or "CONDICION POSTERIOR" in texto:
+                            celdas_posterior.append(celda)
+            if len(celdas_previa) < 2 or len(celdas_posterior) < 2:
+                raise ValueError("La plantilla no contiene los cuatro espacios de evidencia fotográfica esperados.")
+            from docx.shared import Inches
+            for celda, foto in zip(celdas_previa[:2], seleccionadas[:2]):
+                celda.add_paragraph().add_run().add_picture(str(foto), width=Inches(1.65), height=Inches(1.25))
+            for celda, foto in zip(celdas_posterior[:2], seleccionadas[2:]):
+                celda.add_paragraph().add_run().add_picture(str(foto), width=Inches(1.65), height=Inches(1.25))
+            _encabezado_acta_conclusion(documento)
+            destino = self._guardar_formato_pdf(documento, "REPORTE DE AVANCE FISICO FINANCIERO " + folio_reporte.replace(" ", "_"))
+            messagebox.showinfo("REPORTE", "Se generó el reporte en PDF:\n" + str(destino), parent=self)
+        except Exception as exc:
+            messagebox.showerror("REPORTE", "No fue posible generar el reporte.\n" + str(exc), parent=self)
+
     def _cerrar(self):
         if self.tipo == "CONCLUSION":
             self.master._botones_avance = {}
@@ -16703,6 +16966,42 @@ def _archivos_revision_faltantes(raiz, tipo, subcarpeta=None, extensiones=None):
             clave = str(archivo).casefold()
         unicos[clave] = archivo
     return sorted(unicos.values(), key=lambda p: (p.name.casefold(), p.name))
+
+
+def _localizacion_incluida_en_expediente_tecnico(raiz, tipo):
+    """Reconoce macro/micro localización dentro de un PDF técnico ya generado."""
+    clave = 'MACRO' if 'MACRO' in tipo.upper() else 'MICRO'
+    try:
+        import fitz
+        candidatos = []
+        carpeta_impresion = _RutaPlantilla(raiz) / _CARPETA_IMPRESION
+        if carpeta_impresion.is_dir():
+            candidatos.extend(carpeta_impresion.glob('*.pdf'))
+        # Algunas instalaciones guardan el PDF técnico directamente en la raíz.
+        candidatos.extend(_RutaPlantilla(raiz).glob('*.pdf'))
+        vistos = set()
+        for pdf in candidatos:
+            try:
+                ruta = pdf.resolve()
+                if ruta in vistos or not pdf.is_file() or pdf.stat().st_size <= 0:
+                    continue
+                vistos.add(ruta)
+                nombre = unicodedata.normalize('NFD', pdf.stem.upper())
+                nombre = ''.join(c for c in nombre if unicodedata.category(c) != 'Mn')
+                if 'EXPEDIENTE' not in nombre and 'TECNICO' not in nombre:
+                    continue
+                with fitz.open(str(pdf)) as documento:
+                    texto = ' '.join(pagina.get_text('text') for pagina in documento)
+                texto = unicodedata.normalize('NFD', texto.upper())
+                texto = ''.join(c for c in texto if unicodedata.category(c) != 'Mn')
+                compacto = re.sub(r'[^A-Z0-9]+', '', texto)
+                if clave + 'LOCALIZACION' in compacto or ('CROQUISDE' + clave + 'LOCALIZACION') in compacto:
+                    return True
+            except Exception:
+                continue
+    except ImportError:
+        return False
+    return False
 
 
 def _obtener_faltantes_expediente(datos, raiz):
@@ -16766,7 +17065,11 @@ def _obtener_faltantes_expediente(datos, raiz):
         ('EXPEDIENTE SOCIAL', None, ('.pdf',), 'Expediente social'),
     )
     for tipo, subcarpeta, extensiones, etiqueta in adjuntos:
-        if not _archivos_revision_faltantes(raiz, tipo, subcarpeta, extensiones):
+        if tipo in ('MICRO-LOCALIZACIÓN', 'MACRO-LOCALIZACIÓN'):
+            if (_archivos_revision_faltantes(raiz, tipo, subcarpeta, extensiones)
+                    or _localizacion_incluida_en_expediente_tecnico(raiz, tipo)):
+                continue
+        elif not _archivos_revision_faltantes(raiz, tipo, subcarpeta, extensiones):
             faltantes.append(etiqueta)
 
     # Cada etapa debe contener las tres fotografías que se cargan desde
