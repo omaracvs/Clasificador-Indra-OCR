@@ -17064,7 +17064,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             carpeta = avance / etapa
             ruta = _SelectorArchivo.askopenfilename(
                 parent=self, title=f"SELECCIONA LA IMAGEN DE {etiqueta}",
-                initialdir=str(carpeta if carpeta.is_dir() else avance),
+                initialdir=str(carpeta if carpeta.is_dir() else raiz),
                 filetypes=[("Imágenes", " ".join("*" + e for e in _EXTENSIONES_IMAGEN))])
             if not ruta:
                 messagebox.showwarning("REPORTE", f"No se completó la pareja {numero}; no se modificó la selección anterior.", parent=self)
@@ -20302,8 +20302,8 @@ class AppExpediente(ctk.CTkToplevel):
                 raiz_avance = _carpeta_adjuntos(self._directorio_expediente_adjuntos(), "AVANCE DE OBRA")
                 for etapa in ("ANTES", "DURANTE", "DESPUÉS"):
                     cantidad = len(_archivos_adjuntos(raiz_avance / etapa, _EXTENSIONES_IMAGEN))
-                    if cantidad < 4:
-                        pendientes.append(f"{etapa}: {cantidad} de 4 mínimo")
+                    if not self._hay_dos_imagenes_avance(etapa):
+                        pendientes.append(f"{etapa}: {cantidad} archivo(s); se requieren al menos 4 imágenes válidas")
                 if pendientes:
                     messagebox.showwarning(
                         "FALTAN IMÁGENES",
