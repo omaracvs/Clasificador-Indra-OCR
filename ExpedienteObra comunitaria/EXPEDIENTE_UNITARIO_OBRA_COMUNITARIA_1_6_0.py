@@ -16971,11 +16971,32 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             width=130, state="readonly")
         self.combo_numero_reporte.set("1 de 1")
         self.combo_numero_reporte.grid(row=0, column=1, padx=8, pady=8)
+
+        # Fecha seleccionable del reporte: día, mes y año.
+        hoy = datetime.now()
+        dias = [str(i) for i in range(1, 32)]
+        meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+                 "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"]
+        anios = [str(i) for i in range(2020, hoy.year + 6)]
+        fecha_reporte = ctk.CTkFrame(marco, fg_color="transparent")
+        fecha_reporte.grid(row=1, column=0, columnspan=2, padx=8, pady=(0, 6))
+        ctk.CTkLabel(fecha_reporte, text="FECHA DEL REPORTE:",
+                     font=ctk.CTkFont(size=9, weight="bold")).grid(row=0, column=0, padx=5)
+        self.reporte_dia = ctk.CTkComboBox(fecha_reporte, values=dias, width=68, state="readonly")
+        self.reporte_mes = ctk.CTkComboBox(fecha_reporte, values=meses, width=125, state="readonly")
+        self.reporte_anio = ctk.CTkComboBox(fecha_reporte, values=anios, width=88, state="readonly")
+        self.reporte_dia.set(str(hoy.day))
+        self.reporte_mes.set(meses[hoy.month - 1])
+        self.reporte_anio.set(str(hoy.year))
+        self.reporte_dia.grid(row=0, column=1, padx=3)
+        self.reporte_mes.grid(row=0, column=2, padx=3)
+        self.reporte_anio.grid(row=0, column=3, padx=3)
+
         ctk.CTkLabel(
             marco, text="Selecciona 2 imágenes para CONDICIÓN PREVIA (ANTES) y 2 para CONDICIÓN POSTERIOR (DESPUÉS).",
             font=ctk.CTkFont(size=9), text_color=COLOR_TEXTO_SECUNDARIO,
             wraplength=720, justify="left"
-        ).grid(row=1, column=0, columnspan=2, padx=10, pady=(4, 10), sticky="w")
+        ).grid(row=2, column=0, columnspan=2, padx=10, pady=(4, 10), sticky="w")
         try:
             raiz = self.master._directorio_expediente_adjuntos()
             avance = _carpeta_adjuntos(raiz, "AVANCE DE OBRA")
@@ -17144,10 +17165,17 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             if len(set(huellas)) != 4:
                 raise ValueError("No puedes repetir una fotografía en el mismo reporte.")
             from docx import Document
-            plantilla = _buscar_plantilla_institucional("Primer_Reporte.docx", "WORD")
+            plantilla = _buscar_plantilla_institucional("Primer_Reporte 1.docx", "WORD")
             documento = Document(str(plantilla))
             folio_reporte = self.combo_numero_reporte.get()
-            hoy = datetime.now().strftime("%d/%m/%Y")
+            dia, mes, anio = self.reporte_dia.get(), self.reporte_mes.get(), self.reporte_anio.get()
+            if not (dia and mes and anio):
+                raise ValueError("Selecciona día, mes y año de la fecha del reporte.")
+            meses_fecha = {"ENERO": 1, "FEBRERO": 2, "MARZO": 3, "ABRIL": 4,
+                           "MAYO": 5, "JUNIO": 6, "JULIO": 7, "AGOSTO": 8,
+                           "SEPTIEMBRE": 9, "OCTUBRE": 10, "NOVIEMBRE": 11, "DICIEMBRE": 12}
+            fecha_obj = datetime(int(anio), meses_fecha[mes], int(dia))
+            hoy = fecha_obj.strftime("%d/%m/%Y")
             presidente = " ".join(_valor_plantilla(datos, "cobi_pres_" + campo)
                                   for campo in ("nombre", "ap_pat", "ap_mat")).strip()
             tesorera = " ".join(_valor_plantilla(datos, "cobi_tes_" + campo)
@@ -17172,7 +17200,46 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 "DELEGACIÓN": _valor_plantilla(datos, "delegado"),
                 "GEORREFERENCIA": _valor_plantilla(datos, "latitud_longitud"),
             }
-            self._rellenar_formato_word(documento, valores)
+            # Estos dos campos van en la línea/celda inferior de su rótulo
+            # en la nueva plantilla, no en la celda contigua de la derecha.
+            valores_resto = dict(valores)
+            valores_resto.pop("FOLIO DE PROYECTO", None)
+            valores_resto.pop("FECHA DE REPORTE", None)
+            self._rellenar_formato_word(documento, valores_resto)
+
+            def _escribir_debajo_del_rotulo(clave, valor):
+                import unicodedata
+                normal = lambda t: re.sub(
+                    r"[^A-Z0-9]+", "",
+                    "".join(c for c in unicodedata.normalize("NFD", str(t).upper())
+                            if unicodedata.category(c) != "Mn")
+                )
+                buscado = normal(clave)
+                for tabla in documento.tables:
+                    for indice_fila, fila in enumerate(tabla.rows[:-1]):
+                        celdas = fila.cells
+                        for indice_col, celda in enumerate(celdas):
+                            if buscado in normal(celda.text):
+                                destino = tabla.rows[indice_fila + 1].cells[indice_col]
+                                destino.text = ""
+                                destino.paragraphs[0].add_run(str(valor))
+                                return True
+                # Compatibilidad si el formato ubica el campo en la celda derecha.
+                for tabla in documento.tables:
+                    for fila in tabla.rows:
+                        celdas = fila.cells
+                        for indice_col, celda in enumerate(celdas[:-1]):
+                            if buscado in normal(celda.text):
+                                celdas[indice_col + 1].text = str(valor)
+                                return True
+                return False
+
+            if not _escribir_debajo_del_rotulo("FOLIO DE PROYECTO",
+                                               valores["FOLIO DE PROYECTO"]):
+                raise ValueError("No se encontró el espacio para FOLIO DE PROYECTO en la nueva plantilla.")
+            if not _escribir_debajo_del_rotulo("FECHA DE REPORTE", hoy):
+                raise ValueError("No se encontró el espacio para FECHA DE REPORTE en la nueva plantilla.")
+
             # Busca las celdas marcadoras en TODO el árbol XML del documento.
             # document.tables no incluye tablas anidadas; por eso fallaba aunque
             # los cuatro recuadros fueran visibles en Word.
@@ -17206,21 +17273,43 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 self._fotos_reporte["POSTERIOR 2"],
             )
             from docx.shared import Inches
+            from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_ROW_HEIGHT_RULE
 
             def _reemplazar_marcador_por_fotografia(celda, fotografia):
-                # Conserva propiedades y tablas internas de la celda; limpia
-                # únicamente los párrafos que contienen el marcador.
+                # Mantiene fija la geometría de la plantilla: la foto se reduce
+                # para caber dentro de la celda; nunca se ensancha/estira la celda.
                 parrafos = list(celda.paragraphs)
                 destino = parrafos[0] if parrafos else celda.add_paragraph()
-                # Los recuadros son exclusivos para fotografía: limpiar el
-                # contenido de sus párrafos también elimina marcadores divididos
-                # entre varios runs o con mayúsculas/minúsculas mixtas.
                 destino.clear()
                 for sobrante in parrafos[1:]:
                     sobrante._element.getparent().remove(sobrante._element)
+                ancho = int(celda.width or Inches(1.65))
+                fila = celda._tc.getparent()
+                alto = None
+                try:
+                    fila_obj = next(
+                        f for tabla in documento.tables for f in tabla.rows
+                        if any(c._tc is celda._tc for c in f.cells)
+                    )
+                    if fila_obj.height is not None:
+                        alto = int(fila_obj.height)
+                except (StopIteration, TypeError, ValueError):
+                    pass
+                if not alto or alto <= 0:
+                    alto = int(Inches(1.05))
+                # Reservar margen interno para que el contenido no fuerce la celda.
+                ancho_util = max(int(Inches(0.5)), ancho - int(Inches(0.12)))
+                alto_util = max(int(Inches(0.35)), alto - int(Inches(0.12)))
+                with Image.open(fotografia) as imagen:
+                    px_ancho, px_alto = imagen.size
+                escala = min(ancho_util / px_ancho, alto_util / px_alto)
+                from docx.shared import Emu
                 destino.add_run().add_picture(
-                    str(fotografia), width=Inches(1.65)
+                    str(fotografia),
+                    width=Emu(max(1, int(px_ancho * escala))),
+                    height=Emu(max(1, int(px_alto * escala)))
                 )
+                celda.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
 
             for celda, fotografia in zip(celdas_imagen, fotos_por_recuadro):
                 _reemplazar_marcador_por_fotografia(celda, fotografia)
