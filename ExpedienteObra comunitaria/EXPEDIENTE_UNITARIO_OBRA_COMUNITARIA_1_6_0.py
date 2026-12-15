@@ -17064,7 +17064,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                             destino.paragraphs[0].add_run(str(valor))
                             break
 
-    def _guardar_formato_pdf(self, documento, nombre):
+    def _guardar_formato_pdf(self, documento, nombre, max_paginas=None):
         import tempfile
         from docx.shared import Pt
         raiz = self.master._directorio_expediente_adjuntos()
@@ -17076,6 +17076,22 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             _pdf_desde_office(docx, pdf)
             if not pdf.is_file() or pdf.stat().st_size <= 0:
                 raise RuntimeError("No se obtuvo el PDF del formato.")
+            if max_paginas is not None:
+                try:
+                    import fitz
+                    with fitz.open(str(pdf)) as comprobacion:
+                        paginas = comprobacion.page_count
+                except Exception as error_revision:
+                    raise RuntimeError(
+                        "No se pudo verificar que el reporte ocupe una sola hoja: "
+                        + str(error_revision)
+                    )
+                if paginas > max_paginas:
+                    raise RuntimeError(
+                        f"El reporte generado ocupa {paginas} páginas; "
+                        f"el formato debe ocupar como máximo {max_paginas}. "
+                        "Revisa las dimensiones de la plantilla y sus márgenes."
+                    )
             shutil.copy2(str(pdf), str(destino))
         _VentanaPaginaInstitucional(self.master, nombre, destino, tipo='social')
         return destino
@@ -17291,11 +17307,11 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                         f for tabla in documento.tables for f in tabla.rows
                         if any(c._tc is celda._tc for c in f.cells)
                     )
-                    if fila_obj.height is not None:
-                        alto = int(fila_obj.height)
+                    if fila_obj.height is None or int(fila_obj.height) <= 0:
+                        fila_obj.height = Inches(1.05)
+                        fila_obj.height_rule = WD_ROW_HEIGHT_RULE.EXACTLY
+                    alto = int(fila_obj.height)
                 except (StopIteration, TypeError, ValueError):
-                    pass
-                if not alto or alto <= 0:
                     alto = int(Inches(1.05))
                 # Reservar margen interno para que el contenido no fuerce la celda.
                 ancho_util = max(int(Inches(0.5)), ancho - int(Inches(0.12)))
@@ -17314,7 +17330,11 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             for celda, fotografia in zip(celdas_imagen, fotos_por_recuadro):
                 _reemplazar_marcador_por_fotografia(celda, fotografia)
             _encabezado_acta_conclusion(documento)
-            destino = self._guardar_formato_pdf(documento, "REPORTE DE AVANCE FISICO FINANCIERO " + folio_reporte.replace(" ", "_"))
+            destino = self._guardar_formato_pdf(
+                documento,
+                "REPORTE DE AVANCE FISICO FINANCIERO " + folio_reporte.replace(" ", "_"),
+                max_paginas=1
+            )
         except Exception as exc:
             messagebox.showerror("REPORTE", "No fue posible generar el reporte.\n" + str(exc), parent=self)
 
