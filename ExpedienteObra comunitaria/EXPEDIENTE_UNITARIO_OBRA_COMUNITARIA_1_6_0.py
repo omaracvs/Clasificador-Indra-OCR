@@ -11649,6 +11649,8 @@ class VentanaPartida(ctk.CTkToplevel):
                         font=("Arial", 10.5), rowheight=24,
                         background="#000000", fieldbackground="#000000",
                         foreground="#FFFFFF")
+        style.configure("Partida.Treeview", bordercolor="#000000",
+                        lightcolor="#000000", darkcolor="#000000")
         style.map("Partida.Treeview",
                   background=[("selected", "#6F1C33")],
                   foreground=[("selected", "#FFFFFF")])
@@ -11919,6 +11921,8 @@ class VentanaPresupuesto(ctk.CTkToplevel):
                         font=("Arial", 10.5), rowheight=26,
                         background="#000000", fieldbackground="#000000",
                         foreground="#FFFFFF")
+        style.configure("PartidasPresup.Treeview", bordercolor="#000000",
+                        lightcolor="#000000", darkcolor="#000000")
         style.map("PartidasPresup.Treeview",
                   background=[("selected", "#6F1C33")],
                   foreground=[("selected", "#FFFFFF")])
@@ -17165,49 +17169,58 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 "GEORREFERENCIA": _valor_plantilla(datos, "latitud_longitud"),
             }
             self._rellenar_formato_word(documento, valores)
-            # La plantilla nueva marca cada recuadro fotográfico con el texto IMAGEN.
-            # Se localizan las cuatro celdas marcadoras en el orden de lectura:
-            # dos primeras = CONDICIÓN PREVIA; dos siguientes = CONDICIÓN POSTERIOR.
+            # Busca las celdas marcadoras en TODO el árbol XML del documento.
+            # document.tables no incluye tablas anidadas; por eso fallaba aunque
+            # los cuatro recuadros fueran visibles en Word.
+            from docx.oxml.ns import qn
+            from docx.table import _Cell
             celdas_imagen = []
-            vistos = set()
-            for tabla in documento.tables:
-                for fila in tabla.rows:
-                    for celda in fila.cells:
-                        identidad = id(celda._tc)
-                        if identidad in vistos:
-                            continue
-                        vistos.add(identidad)
-                        texto_marcador = " ".join(celda.text.split()).strip().upper()
-                        if texto_marcador == "IMAGEN":
-                            celdas_imagen.append(celda)
+            cuerpo = documento._element.body
+            for tc in cuerpo.iter(qn("w:tc")):
+                # Solo texto de párrafos directamente contenidos en esta celda;
+                # así no se cuenta dos veces el texto de tablas anidadas.
+                textos = tc.xpath("./w:p//w:t")
+                texto_marcador = " ".join((n.text or "") for n in textos)
+                if re.search(r"(?<![A-ZÁÉÍÓÚÑ])IMAGEN(?![A-ZÁÉÍÓÚÑ])",
+                             texto_marcador.upper()):
+                    celdas_imagen.append(_Cell(tc, documento._body))
 
             if len(celdas_imagen) != 4:
                 raise ValueError(
-                    "La plantilla Primer_Reporte.docx debe contener exactamente "
-                    "cuatro celdas marcadas con la palabra IMAGEN; se encontraron "
-                    f"{len(celdas_imagen)}."
+                    "No se localizaron los cuatro marcadores IMAGEN de "
+                    "Primer_Reporte.docx. Se detectaron "
+                    f"{len(celdas_imagen)}. Verifica que cada recuadro conserve "
+                    "la palabra IMAGEN dentro de su celda."
                 )
 
+            # El orden visual de la plantilla es por filas:
+            # PREVIA 1, POSTERIOR 1, PREVIA 2, POSTERIOR 2.
+            fotos_por_recuadro = (
+                self._fotos_reporte["PREVIA 1"],
+                self._fotos_reporte["POSTERIOR 1"],
+                self._fotos_reporte["PREVIA 2"],
+                self._fotos_reporte["POSTERIOR 2"],
+            )
             from docx.shared import Inches
 
             def _reemplazar_marcador_por_fotografia(celda, fotografia):
-                # Conserva el párrafo y formato de la celda, pero elimina por
-                # completo el texto IMAGEN (aunque esté dividido en varios runs).
+                # Conserva propiedades y tablas internas de la celda; limpia
+                # únicamente los párrafos que contienen el marcador.
                 parrafos = list(celda.paragraphs)
-                if not parrafos:
-                    parrafo = celda.add_paragraph()
-                else:
-                    parrafo = parrafos[0]
-                for elemento in list(parrafo._p):
-                    if elemento.tag.endswith("}r") or elemento.tag.endswith("}hyperlink"):
-                        parrafo._p.remove(elemento)
+                destino = parrafos[0] if parrafos else celda.add_paragraph()
+                for parrafo in parrafos:
+                    for run in list(parrafo.runs):
+                        if "IMAGEN" in run.text.upper():
+                            run.text = run.text.replace("IMAGEN", "").replace("imagen", "")
+                # Evita conservar párrafos vacíos adicionales del marcador.
                 for sobrante in parrafos[1:]:
-                    sobrante._element.getparent().remove(sobrante._element)
-                parrafo.add_run().add_picture(
-                    str(fotografia), width=Inches(1.65), height=Inches(1.25)
+                    if not sobrante.text.strip():
+                        sobrante._element.getparent().remove(sobrante._element)
+                destino.add_run().add_picture(
+                    str(fotografia), width=Inches(1.65)
                 )
 
-            for celda, fotografia in zip(celdas_imagen, seleccionadas):
+            for celda, fotografia in zip(celdas_imagen, fotos_por_recuadro):
                 _reemplazar_marcador_por_fotografia(celda, fotografia)
             _encabezado_acta_conclusion(documento)
             destino = self._guardar_formato_pdf(documento, "REPORTE DE AVANCE FISICO FINANCIERO " + folio_reporte.replace(" ", "_"))
@@ -19202,6 +19215,10 @@ class AppExpediente(ctk.CTkToplevel):
         from io import BytesIO
         from PIL import ImageOps
         nuevas_fotos = []
+        # Caché por ruta, fecha y tamaño: al volver a abrir o refrescar no se
+        # vuelven a decodificar imágenes que no han cambiado.
+        if not hasattr(self, "_cache_miniaturas_avance"):
+            self._cache_miniaturas_avance = {}
         raiz = None
         if self.id_expediente_actual is not None:
             try:
@@ -19223,14 +19240,25 @@ class AppExpediente(ctk.CTkToplevel):
                 foto = None
                 try:
                     if indice < len(archivos) and archivos[indice] is not None:
-                        # Lee bytes nuevos incluso si se reemplazó el mismo nombre de archivo.
-                        contenido = archivos[indice].read_bytes()
-                        with Image.open(BytesIO(contenido)) as original:
-                            miniatura = ImageOps.exif_transpose(original).convert('RGB')
-                            miniatura.thumbnail((94, 94))
-                            lienzo = Image.new('RGB', (94, 94), '#E7E7E7')
-                            lienzo.paste(miniatura, ((94-miniatura.width)//2, (94-miniatura.height)//2))
-                        foto = ctk.CTkImage(light_image=lienzo, dark_image=lienzo.copy(), size=(94, 94))
+                        archivo = archivos[indice]
+                        stat = archivo.stat()
+                        clave_cache = (str(archivo.resolve()), stat.st_mtime_ns, stat.st_size)
+                        lienzo_cache = self._cache_miniaturas_avance.get(clave_cache)
+                        if lienzo_cache is None:
+                            contenido = archivo.read_bytes()
+                            with Image.open(BytesIO(contenido)) as original:
+                                miniatura = ImageOps.exif_transpose(original).convert('RGB')
+                                miniatura.thumbnail((94, 94), Image.Resampling.BILINEAR)
+                                lienzo_cache = Image.new('RGB', (94, 94), '#E7E7E7')
+                                lienzo_cache.paste(
+                                    miniatura,
+                                    ((94-miniatura.width)//2, (94-miniatura.height)//2)
+                                )
+                            self._cache_miniaturas_avance[clave_cache] = lienzo_cache.copy()
+                        lienzo = lienzo_cache.copy()
+                        foto = ctk.CTkImage(
+                            light_image=lienzo, dark_image=lienzo.copy(), size=(94, 94)
+                        )
                         nuevas_fotos.append(foto)
                 except (OSError, ValueError):
                     pass
@@ -19257,6 +19285,22 @@ class AppExpediente(ctk.CTkToplevel):
                 etiqueta.grid(row=0, column=0)
                 etiquetas[indice] = etiqueta
         self._miniaturas_avance_fotos = nuevas_fotos
+        # Limita la memoria de caché para no acumular versiones reemplazadas.
+        if len(self._cache_miniaturas_avance) > 48:
+            claves_activas = set()
+            for etapa in celdas:
+                try:
+                    carpeta = (_carpeta_adjuntos(raiz, 'ACTA CONCLUSIÓN') if etapa == 'ACTA CONCLUSIÓN'
+                               else _carpeta_adjuntos(raiz, 'AVANCE DE OBRA') / etapa)
+                    for archivo in (_imagenes_acta_guardadas(carpeta) if etapa == 'ACTA CONCLUSIÓN'
+                                    else _archivos_adjuntos(carpeta, _EXTENSIONES_IMAGEN)):
+                        st = archivo.stat()
+                        claves_activas.add((str(archivo.resolve()), st.st_mtime_ns, st.st_size))
+                except Exception:
+                    pass
+            self._cache_miniaturas_avance = {
+                k: v for k, v in self._cache_miniaturas_avance.items() if k in claves_activas
+            }
         self._actualizar_estado_botones_avance()
         self.update_idletasks()
 
@@ -20112,7 +20156,9 @@ class AppExpediente(ctk.CTkToplevel):
         except Exception as exc:
             messagebox.showerror(etapa, 'No se pudieron guardar las imágenes.\\n' + str(exc), parent=padre)
             return
-        self._actualizar_miniaturas_avance()
+        ventana_carga = getattr(self, '_ventana_carga_proceso', None)
+        if ventana_carga is None or not ventana_carga.winfo_exists():
+            self._actualizar_miniaturas_avance()
         self._actualizar_estado_botones_avance()
         messagebox.showinfo(etapa, f'Se guardaron {len(archivos)} imágenes de {etapa}.', parent=padre)
 
