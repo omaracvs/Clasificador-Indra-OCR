@@ -20330,10 +20330,21 @@ class AppExpediente(ctk.CTkToplevel):
                 if indice < len(archivos):
                     try:
                         from PIL import ImageOps
-                        with Image.open(archivos[indice]) as original:
-                            muestra = ImageOps.exif_transpose(original).convert("RGB")
-                            muestra.thumbnail((66, 66))
-                        foto = ctk.CTkImage(light_image=muestra, dark_image=muestra, size=muestra.size)
+                        if not hasattr(self, "_cache_miniaturas_avance"):
+                            self._cache_miniaturas_avance = {}
+                        archivo = archivos[indice]
+                        stat = archivo.stat()
+                        clave_cache = (str(archivo.resolve()), stat.st_mtime_ns, stat.st_size, 66)
+                        muestra_cache = self._cache_miniaturas_avance.get(clave_cache)
+                        if muestra_cache is None:
+                            with Image.open(archivo) as original:
+                                muestra_cache = ImageOps.exif_transpose(original).convert("RGB")
+                                muestra_cache.thumbnail((66, 66), Image.Resampling.BILINEAR)
+                            self._cache_miniaturas_avance[clave_cache] = muestra_cache.copy()
+                        muestra = muestra_cache.copy()
+                        foto = ctk.CTkImage(
+                            light_image=muestra, dark_image=muestra.copy(), size=muestra.size
+                        )
                         etiqueta = ctk.CTkLabel(grupo, text="", image=foto, width=68, height=68)
                         etiqueta.image = foto
                         referencias.append(foto)
