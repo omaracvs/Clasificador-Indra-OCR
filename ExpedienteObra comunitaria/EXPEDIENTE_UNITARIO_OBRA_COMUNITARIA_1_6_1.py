@@ -14323,8 +14323,8 @@ def _clave_vista_plantilla(tipo, id_expediente, datos, archivo_generadores=None)
         base / 'plantillas' / 'WORD',
         base / 'plantillas' / 'EXCEL',
         base / 'assets',
-        _RutaPlantilla(r'C:\\Expedientes Obra Comunitaria') / 'Plantillas' / 'WORD',
-        _RutaPlantilla(r'C:\\Expedientes Obra Comunitaria') / 'Plantillas' / 'EXCEL',
+        _RutaPlantilla(r'C:\Expedientes Obra Comunitaria') / 'Plantillas' / 'WORD',
+        _RutaPlantilla(r'C:\Expedientes Obra Comunitaria') / 'Plantillas' / 'EXCEL',
         raiz / 'IMÁGENES',
         raiz / 'Adjuntos',
         raiz / 'EXPEDIENTE SOCIAL',
@@ -15847,7 +15847,7 @@ class _VentanaPaginaInstitucional(ctk.CTkToplevel):
             import fitz
             from PIL import Image as _Imagen, ImageTk as _ImageTk
             documento = self._documento_pdf
-            if documento is None or documento.is_closed:
+            if documento is None or getattr(documento, 'is_closed', False):
                 raise RuntimeError('El documento PDF ya no está disponible.')
             pagina = documento.load_page(self._indice)
             ancho, alto = float(pagina.rect.width), float(pagina.rect.height)
@@ -15889,7 +15889,7 @@ class _VentanaPaginaInstitucional(ctk.CTkToplevel):
     def destroy(self):
         try:
             documento = getattr(self, '_documento_pdf', None)
-            if documento is not None and not documento.is_closed:
+            if documento is not None and not getattr(documento, 'is_closed', False):
                 documento.close()
         except Exception:
             pass
@@ -20979,17 +20979,26 @@ class AppExpediente(ctk.CTkToplevel):
                         try:
                             import json
                             import shutil
-                            cache_dir = _ruta_cache_vista_plantilla(id_expediente) / tipo
-                            cache_dir.mkdir(parents=True, exist_ok=True)
-                            archivo_cache = cache_dir / salida.name
-                            pdf_cache = cache_dir / pdf.name
-                            temporal_meta = cache_dir / 'firma.json.tmp'
-                            shutil.copy2(str(salida), str(archivo_cache))
-                            shutil.copy2(str(pdf), str(pdf_cache))
-                            temporal_meta.write_text(
-                                json.dumps({'firma': clave_cache}, ensure_ascii=False),
-                                encoding='utf-8')
-                            temporal_meta.replace(cache_dir / 'firma.json')
+                            # Revalidar al terminar: no almacenar como vigente un
+                            # documento cuyos insumos hayan cambiado durante la conversión.
+                            clave_final = _clave_vista_plantilla(
+                                tipo, id_expediente, datos, archivo_generadores)
+                            if clave_final == clave_cache and salida.stat().st_size and pdf.stat().st_size:
+                                cache_dir = _ruta_cache_vista_plantilla(id_expediente) / tipo
+                                cache_dir.mkdir(parents=True, exist_ok=True)
+                                archivo_cache = cache_dir / salida.name
+                                pdf_cache = cache_dir / pdf.name
+                                temporal_salida = cache_dir / (salida.name + '.tmp')
+                                temporal_pdf = cache_dir / (pdf.name + '.tmp')
+                                temporal_meta = cache_dir / 'firma.json.tmp'
+                                shutil.copy2(str(salida), str(temporal_salida))
+                                shutil.copy2(str(pdf), str(temporal_pdf))
+                                temporal_salida.replace(archivo_cache)
+                                temporal_pdf.replace(pdf_cache)
+                                temporal_meta.write_text(
+                                    json.dumps({'firma': clave_cache}, ensure_ascii=False),
+                                    encoding='utf-8')
+                                temporal_meta.replace(cache_dir / 'firma.json')
                         except Exception:
                             # La caché es opcional: no afecta la vista recién generada.
                             pass
