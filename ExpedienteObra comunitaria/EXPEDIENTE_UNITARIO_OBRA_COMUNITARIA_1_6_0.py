@@ -17301,18 +17301,25 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                     sobrante._element.getparent().remove(sobrante._element)
                 ancho = int(celda.width or Inches(1.65))
                 fila = celda._tc.getparent()
-                alto = None
+                alto = int(Inches(1.05))
                 try:
-                    fila_obj = next(
-                        f for tabla in documento.tables for f in tabla.rows
-                        if any(c._tc is celda._tc for c in f.cells)
-                    )
-                    if fila_obj.height is None or int(fila_obj.height) <= 0:
-                        fila_obj.height = Inches(1.05)
-                        fila_obj.height_rule = WD_ROW_HEIGHT_RULE.EXACTLY
-                    alto = int(fila_obj.height)
-                except (StopIteration, TypeError, ValueError):
-                    alto = int(Inches(1.05))
+                    # Fija directamente la altura XML de la fila que contiene
+                    # la celda; funciona también en tablas anidadas.
+                    from docx.oxml import OxmlElement
+                    tr_pr = fila.find(qn("w:trPr"))
+                    if tr_pr is None:
+                        tr_pr = OxmlElement("w:trPr")
+                        fila.insert(0, tr_pr)
+                    tr_height = tr_pr.find(qn("w:trHeight"))
+                    if tr_height is None:
+                        tr_height = OxmlElement("w:trHeight")
+                        tr_pr.append(tr_height)
+                    alto_fijo = int(Inches(1.05))
+                    tr_height.set(qn("w:val"), str(alto_fijo))
+                    tr_height.set(qn("w:hRule"), "exact")
+                    alto = alto_fijo
+                except Exception:
+                    pass
                 # Reservar margen interno para que el contenido no fuerce la celda.
                 ancho_util = max(int(Inches(0.5)), ancho - int(Inches(0.12)))
                 alto_util = max(int(Inches(0.35)), alto - int(Inches(0.12)))
