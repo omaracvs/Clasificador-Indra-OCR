@@ -11652,8 +11652,10 @@ class VentanaPartida(ctk.CTkToplevel):
         style.configure("Partida.Treeview", bordercolor="#000000",
                         lightcolor="#000000", darkcolor="#000000")
         style.map("Partida.Treeview",
-                  background=[("selected", "#6F1C33")],
-                  foreground=[("selected", "#FFFFFF")])
+                  background=[("selected", "#6F1C33"), ("!selected", "#000000")],
+                  foreground=[("selected", "#FFFFFF"), ("!selected", "#FFFFFF")])
+        style.configure("Treeview", background="#000000",
+                        fieldbackground="#000000", foreground="#FFFFFF")
         style.configure("Partida.Treeview.Heading",
                         font=("Arial", 10.5, "bold"),
                         background="#6F1C33", foreground="#FFFFFF")
@@ -11924,8 +11926,10 @@ class VentanaPresupuesto(ctk.CTkToplevel):
         style.configure("PartidasPresup.Treeview", bordercolor="#000000",
                         lightcolor="#000000", darkcolor="#000000")
         style.map("PartidasPresup.Treeview",
-                  background=[("selected", "#6F1C33")],
-                  foreground=[("selected", "#FFFFFF")])
+                  background=[("selected", "#6F1C33"), ("!selected", "#000000")],
+                  foreground=[("selected", "#FFFFFF"), ("!selected", "#FFFFFF")])
+        style.configure("Treeview", background="#000000",
+                        fieldbackground="#000000", foreground="#FFFFFF")
         style.configure("PartidasPresup.Treeview.Heading",
                         font=("Arial", 10.5, "bold"),
                         background="#6F1C33", foreground="#FFFFFF")
@@ -17208,14 +17212,12 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 # únicamente los párrafos que contienen el marcador.
                 parrafos = list(celda.paragraphs)
                 destino = parrafos[0] if parrafos else celda.add_paragraph()
-                for parrafo in parrafos:
-                    for run in list(parrafo.runs):
-                        if "IMAGEN" in run.text.upper():
-                            run.text = run.text.replace("IMAGEN", "").replace("imagen", "")
-                # Evita conservar párrafos vacíos adicionales del marcador.
+                # Los recuadros son exclusivos para fotografía: limpiar el
+                # contenido de sus párrafos también elimina marcadores divididos
+                # entre varios runs o con mayúsculas/minúsculas mixtas.
+                destino.clear()
                 for sobrante in parrafos[1:]:
-                    if not sobrante.text.strip():
-                        sobrante._element.getparent().remove(sobrante._element)
+                    sobrante._element.getparent().remove(sobrante._element)
                 destino.add_run().add_picture(
                     str(fotografia), width=Inches(1.65)
                 )
