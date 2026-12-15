@@ -2033,11 +2033,6 @@ def _cargar_catalogo_vertientes_rubros():
 _cargar_catalogo_vertientes_rubros()
 
 
-_VERTIENTES_INSTITUCIONALES = list(VERTIENTES)
-_VERTIENTE_RUBROS_INSTITUCIONALES = {
-    nombre: list(rubros) for nombre, rubros in VERTIENTE_RUBROS.items()
-}
-
 UNIDADES = ["M", "M2", "M3", "PIEZA", "PIEZAS", "LOTE", "EQUIPO", "EQUIPOS",
             "SISTEMA", "ÁREA", "UNIDAD", "SERVICIO", "TALLER", "OTRO"]
 
