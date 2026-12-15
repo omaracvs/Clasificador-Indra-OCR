@@ -17639,7 +17639,10 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 "FECHA DE ENTREGA DE LA AYUDA SOCIAL": f"{dia} DE {mes} DE {anio}",
             }
             self._rellenar_formato_word(documento, valores)
-            _encabezado_acta_conclusion(documento)
+            # El recibo tiene su propia composición gráfica: los recuadros de
+            # autorización, entrega, validación y recepción forman parte del
+            # arte original de la plantilla. No aplicar el limpiador de
+            # encabezados del Acta/Reporte porque altera esos elementos.
             destino = self._guardar_formato_pdf(documento, "RECIBO DE AYUDA SOCIAL")
         except Exception as exc:
             messagebox.showerror("RECIBO", "No fue posible generar el recibo.\n" + str(exc), parent=self)
@@ -17710,18 +17713,40 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                     for indice_fila, fila in enumerate(tabla.rows[:-1]):
                         celdas = fila.cells
                         for indice_col, celda in enumerate(celdas):
-                            if buscado in normal(celda.text):
-                                destino = tabla.rows[indice_fila + 1].cells[indice_col]
-                                destino.text = ""
-                                destino.paragraphs[0].add_run(str(valor))
-                                return True
-                # Compatibilidad si el formato ubica el campo en la celda derecha.
+                            if buscado not in normal(celda.text):
+                                continue
+                            fila_destino = tabla.rows[indice_fila + 1]
+                            # En la primera franja del formato los rótulos están
+                            # distribuidos en tres columnas; FECHA DE REPORTE
+                            # siempre ocupa la celda inferior del extremo derecho.
+                            if buscado == normal("FECHA DE REPORTE"):
+                                destino = fila_destino.cells[-1]
+                            elif buscado == normal("FOLIO DE PROYECTO"):
+                                destino = fila_destino.cells[0]
+                            else:
+                                destino = fila_destino.cells[
+                                    min(indice_col, len(fila_destino.cells) - 1)]
+                            parrafo = destino.paragraphs[0] if destino.paragraphs else destino.add_paragraph()
+                            # Limpiar solo el texto del párrafo, sin reemplazar
+                            # todo el contenido XML de la celda ni sus bordes.
+                            for run in list(parrafo.runs):
+                                run.text = ""
+                            parrafo.add_run(str(valor))
+                            if normal(destino.text) != normal(valor):
+                                raise ValueError(
+                                    "No se pudo verificar el valor escrito debajo de " + clave + ".")
+                            return True
+                # Compatibilidad con plantillas anteriores que usan la celda derecha.
                 for tabla in documento.tables:
                     for fila in tabla.rows:
                         celdas = fila.cells
                         for indice_col, celda in enumerate(celdas[:-1]):
                             if buscado in normal(celda.text):
-                                celdas[indice_col + 1].text = str(valor)
+                                destino = celdas[indice_col + 1]
+                                parrafo = destino.paragraphs[0] if destino.paragraphs else destino.add_paragraph()
+                                for run in list(parrafo.runs):
+                                    run.text = ""
+                                parrafo.add_run(str(valor))
                                 return True
                 return False
 
@@ -17892,6 +17917,59 @@ def _localizacion_incluida_en_expediente_tecnico(raiz, tipo):
     return False
 
 
+def _acta_conclusion_pdf_generada(raiz, datos):
+    """Reconoce el PDF del acta ya generado, incluida la vista previa persistente."""
+    import hashlib
+    candidatos = []
+    raiz = _RutaPlantilla(raiz)
+    impresion = raiz / _CARPETA_IMPRESION
+    for carpeta in (raiz, impresion):
+        if carpeta.is_dir():
+            for patron in ("*ACTA*.pdf", "*CONCLUSION*.pdf", "*COMPLETO*.pdf"):
+                candidatos.extend(carpeta.glob(patron))
+
+    # Las vistas previas se guardan deliberadamente fuera de la carpeta del
+    # expediente, bajo LOCALAPPDATA\ExpedienteObraComunitaria\VistasPrevia.
+    local = os.environ.get("LOCALAPPDATA")
+    base_cache = (_RutaPlantilla(local) if local else _RutaPlantilla.home() / ".cache")
+    identificador = hashlib.sha256(
+        str(raiz.resolve()).casefold().encode("utf-8")).hexdigest()[:24]
+    cache_raiz = (base_cache / "ExpedienteObraComunitaria" / "VistasPrevia"
+                  / identificador)
+    if cache_raiz.is_dir():
+        candidatos.extend(cache_raiz.glob("*/conclusion/*.pdf"))
+
+    vistos = set()
+    folio = re.sub(r"[^A-Z0-9]+", "",
+                   unicodedata.normalize("NFD", str(datos.get("nombre_folio") or "").upper()))
+    folio = "".join(c for c in folio if unicodedata.category(c) != "Mn")
+    proyecto = re.sub(r"[^A-Z0-9]+", "",
+                      unicodedata.normalize("NFD", str(datos.get("nombre_proyecto") or "").upper()))
+    proyecto = "".join(c for c in proyecto if unicodedata.category(c) != "Mn")
+    for archivo in candidatos:
+        try:
+            ruta = archivo.resolve()
+            if ruta in vistos or not archivo.is_file() or archivo.stat().st_size <= 0:
+                continue
+            vistos.add(ruta)
+            import fitz
+            with fitz.open(str(archivo)) as pdf:
+                texto = " ".join(pagina.get_text("text") for pagina in pdf)
+            compacto = re.sub(r"[^A-Z0-9]+", "",
+                              "".join(c for c in unicodedata.normalize("NFD", texto.upper())
+                                      if unicodedata.category(c) != "Mn"))
+            if "ACTADECONCLUSION" not in compacto and "ACTADECONCLUSIÓN" not in texto.upper():
+                continue
+            if folio and folio not in compacto:
+                continue
+            if proyecto and proyecto not in compacto:
+                continue
+            return True
+        except Exception:
+            continue
+    return False
+
+
 def _obtener_faltantes_expediente(datos, raiz):
     """Compara los campos y adjuntos reales del expediente seleccionado."""
     faltantes = []
@@ -17976,12 +18054,16 @@ def _obtener_faltantes_expediente(datos, raiz):
              if not imagenes else
              f'Avance de obra {etapa}: faltan {4 - len(imagenes)} imagen(es) (se requieren mínimo 4)')
             )
-    imagenes_acta = _archivos_revision_faltantes(
-        raiz, 'ACTA CONCLUSIÓN', None, _EXTENSIONES_IMAGEN)
-    if len(imagenes_acta) < 3:
-        faltantes.append(
-            f'Acta de conclusión: faltan {3 - len(imagenes_acta)} imagen(es) seleccionada(s) (se requieren 3)'
-        )
+    # El acta también se genera como PDF en la vista previa/caché y como
+    # sección del expediente para imprimir. El resumen anterior solo contaba
+    # las tres imágenes fuente, por eso marcaba como pendiente un acta ya creada.
+    if not _acta_conclusion_pdf_generada(raiz, datos):
+        imagenes_acta = _archivos_revision_faltantes(
+            raiz, 'ACTA CONCLUSIÓN', None, _EXTENSIONES_IMAGEN)
+        if len(imagenes_acta) < 3:
+            faltantes.append(
+                f'Acta de conclusión: faltan {3 - len(imagenes_acta)} imagen(es) seleccionada(s) (se requieren 3)'
+            )
     return faltantes
 
 
