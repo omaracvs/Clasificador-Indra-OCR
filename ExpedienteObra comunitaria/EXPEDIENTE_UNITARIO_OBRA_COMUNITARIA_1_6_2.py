@@ -17932,8 +17932,11 @@ def _acta_conclusion_pdf_generada(raiz, datos):
     # expediente, bajo LOCALAPPDATA\ExpedienteObraComunitaria\VistasPrevia.
     local = os.environ.get("LOCALAPPDATA")
     base_cache = (_RutaPlantilla(local) if local else _RutaPlantilla.home() / ".cache")
+    # Debe usar exactamente la misma raíz de base de datos que
+    # _ruta_cache_vista_plantilla(), no la carpeta individual del expediente.
+    raiz_datos = _RutaPlantilla(DB_FILE).resolve().parent
     identificador = hashlib.sha256(
-        str(raiz.resolve()).casefold().encode("utf-8")).hexdigest()[:24]
+        str(raiz_datos).casefold().encode("utf-8")).hexdigest()[:24]
     cache_raiz = (base_cache / "ExpedienteObraComunitaria" / "VistasPrevia"
                   / identificador)
     if cache_raiz.is_dir():
