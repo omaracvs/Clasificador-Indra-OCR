@@ -17958,7 +17958,7 @@ def _acta_conclusion_pdf_generada(raiz, datos):
             compacto = re.sub(r"[^A-Z0-9]+", "",
                               "".join(c for c in unicodedata.normalize("NFD", texto.upper())
                                       if unicodedata.category(c) != "Mn"))
-            if "ACTADECONCLUSION" not in compacto and "ACTADECONCLUSIÓN" not in texto.upper():
+            if "ACTA" not in compacto or "CONCLUSION" not in compacto:
                 continue
             if folio and folio not in compacto:
                 continue
