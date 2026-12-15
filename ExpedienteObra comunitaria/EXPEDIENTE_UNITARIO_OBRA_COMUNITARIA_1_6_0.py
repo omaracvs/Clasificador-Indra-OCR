@@ -15787,11 +15787,23 @@ class _VentanaPaginaInstitucional(ctk.CTkToplevel):
             self._render_en_curso = False
 
     def _folio_para_archivo(self):
+        """Obtiene el folio desde la ventana principal sin depender de atributos auxiliares."""
         try:
-            datos = self._padre._datos_formulario()
-            return datos.get('nombre_folio') or self._padre.nombre_proyecto
+            obtener = getattr(self._padre, '_folio_para_archivo', None)
+            if callable(obtener):
+                folio = obtener()
+                if folio:
+                    return str(folio).strip()
         except Exception:
-            return getattr(self._padre, 'nombre_proyecto', 'EXPEDIENTE')
+            pass
+        try:
+            datos = self._padre._datos_formulario() or {}
+            folio = datos.get('nombre_folio') or datos.get('nombre_proyecto')
+            if folio:
+                return str(folio).strip()
+        except Exception:
+            pass
+        return str(getattr(self._padre, 'nombre_proyecto', None) or 'EXPEDIENTE').strip()
 
     def _imprimir(self):
         """Crear PDF en el expediente; nunca enviar directamente a impresora."""
@@ -17275,7 +17287,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             if len(celdas_imagen) != 4:
                 raise ValueError(
                     "No se localizaron los cuatro marcadores IMAGEN de "
-                    "Primer_Reporte.docx. Se detectaron "
+                    "Primer_Reporte 1.docx. Se detectaron "
                     f"{len(celdas_imagen)}. Verifica que cada recuadro conserve "
                     "la palabra IMAGEN dentro de su celda."
                 )
