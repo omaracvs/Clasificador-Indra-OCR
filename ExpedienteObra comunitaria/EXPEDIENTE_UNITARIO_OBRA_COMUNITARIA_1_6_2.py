@@ -2003,15 +2003,36 @@ def _cargar_catalogo_vertientes_rubros():
         CATALOGO["vertientes"] = list(VERTIENTES)
         CATALOGO["rubros"] = list(RUBROS)
     except FileNotFoundError:
-        # La primera ejecución utiliza los valores institucionales incluidos en el programa.
-        pass
+        # Primera ejecución: restaurar íntegramente el catálogo institucional original.
+        VERTIENTES = list(_VERTIENTES_INSTITUCIONALES)
+        VERTIENTE_RUBROS = {
+            nombre: list(rubros)
+            for nombre, rubros in _VERTIENTE_RUBROS_INSTITUCIONALES.items()
+        }
+        RUBROS = list(dict.fromkeys(
+            rubro for lista in VERTIENTE_RUBROS.values() for rubro in lista))
+        CATALOGO["vertientes"] = list(VERTIENTES)
+        CATALOGO["rubros"] = list(RUBROS)
     except Exception:
-        # Un JSON incompleto no debe impedir iniciar ni reemplazar el catálogo predeterminado.
-        pass
+        # Un archivo dañado tampoco debe dejar el programa con un catálogo parcial.
+        VERTIENTES = list(_VERTIENTES_INSTITUCIONALES)
+        VERTIENTE_RUBROS = {
+            nombre: list(rubros)
+            for nombre, rubros in _VERTIENTE_RUBROS_INSTITUCIONALES.items()
+        }
+        RUBROS = list(dict.fromkeys(
+            rubro for lista in VERTIENTE_RUBROS.values() for rubro in lista))
+        CATALOGO["vertientes"] = list(VERTIENTES)
+        CATALOGO["rubros"] = list(RUBROS)
 
 
 _cargar_catalogo_vertientes_rubros()
 
+
+_VERTIENTES_INSTITUCIONALES = list(VERTIENTES)
+_VERTIENTE_RUBROS_INSTITUCIONALES = {
+    nombre: list(rubros) for nombre, rubros in VERTIENTE_RUBROS.items()
+}
 
 UNIDADES = ["M", "M2", "M3", "PIEZA", "PIEZAS", "LOTE", "EQUIPO", "EQUIPOS",
             "SISTEMA", "ÁREA", "UNIDAD", "SERVICIO", "TALLER", "OTRO"]
@@ -16813,7 +16834,8 @@ class VentanaAdministrarVertientesRubros(ctk.CTkToplevel):
 
         panel = ctk.CTkFrame(self, fg_color=COLOR_PANEL)
         panel.grid(row=2, column=0, padx=14, pady=(4, 14), sticky="nsew")
-        panel.grid_columnconfigure((0, 1), weight=1)
+        for columna in range(2):
+            panel.grid_columnconfigure(columna, weight=1)
         panel.grid_rowconfigure(1, weight=1)
         ctk.CTkLabel(panel, text="VERTIENTES", text_color=COLOR_ACENTO,
                      font=ctk.CTkFont(size=11, weight="bold")).grid(
@@ -16879,7 +16901,6 @@ class VentanaAdministrarVertientesRubros(ctk.CTkToplevel):
 
     def _aplicar_cambios(self, vertiente_seleccionada=None):
         global RUBROS
-        VERTIENTES[:]=list(VERTIENTES)
         CATALOGO["vertientes"] = list(VERTIENTES)
         RUBROS = list(dict.fromkeys(
             rubro for nombre in VERTIENTES for rubro in VERTIENTE_RUBROS.get(nombre, [])))
@@ -16900,8 +16921,9 @@ class VentanaAdministrarVertientesRubros(ctk.CTkToplevel):
                 break
             combo = getattr(superior, "combo_vertiente", None)
             if combo is not None:
-                combo.configure(values=list(VERTIENTES))
                 actual = combo.get()
+                combo._lista_completa = list(VERTIENTES)
+                combo.configure(values=list(VERTIENTES))
                 if actual not in VERTIENTES:
                     combo.set("")
                 try:
