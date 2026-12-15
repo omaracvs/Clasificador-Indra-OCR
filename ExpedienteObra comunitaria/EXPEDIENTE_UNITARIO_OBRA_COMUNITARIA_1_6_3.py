@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.6.2 - aplicación portátil."""
+"""EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.6.3 - aplicación portátil."""
 import os
 import shutil
 import json
@@ -20,8 +20,8 @@ except ImportError:
     _OPENPYXL_OK = False
 from tkinter import messagebox, ttk, simpledialog, filedialog
 
-APP_TITLE = "EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.6.2"
-APP_VERSION = "v. 1.6.2"
+APP_TITLE = "EXPEDIENTE UNITARIO OBRA COMUNITARIA v. 1.6.3"
+APP_VERSION = "v. 1.6.3"
 
 _EXCEL_GENERADORES_APP = None
 
