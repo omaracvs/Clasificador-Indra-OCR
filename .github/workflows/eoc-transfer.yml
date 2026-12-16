@@ -1,0 +1,35 @@
+name: Temporary EOC source transfer
+on:
+  push:
+    branches:
+      - temp/eoc-transfer-20261216
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact temporary branch
+        uses: actions/checkout@v4
+        with:
+          ref: temp/eoc-transfer-20261216
+      - name: Verify and package source files
+        run: |
+          set -euo pipefail
+          test -s "ExpedienteObra comunitaria/EOC164.py"
+          test -s "ExpedienteObra comunitaria/EOC165.py"
+          test -s "ExpedienteObra comunitaria/plantillas/WORD/RECIBO ml.pdf"
+          mkdir -p /tmp/eoc-transfer
+          cp "ExpedienteObra comunitaria/EOC164.py" /tmp/eoc-transfer/EOC164.py
+          cp "ExpedienteObra comunitaria/EOC165.py" /tmp/eoc-transfer/EOC165.py
+          cp "ExpedienteObra comunitaria/plantillas/WORD/RECIBO ml.pdf" /tmp/eoc-transfer/RECIBO_ml.pdf
+          cd /tmp/eoc-transfer
+          sha256sum EOC164.py EOC165.py RECIBO_ml.pdf > SHA256SUMS.txt
+          zip -9 /tmp/EOC_sources_transfer.zip EOC164.py EOC165.py RECIBO_ml.pdf SHA256SUMS.txt
+      - name: Upload source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: EOC-sources-transfer
+          path: /tmp/EOC_sources_transfer.zip
+          retention-days: 2
