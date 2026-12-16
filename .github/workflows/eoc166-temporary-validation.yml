@@ -1,0 +1,36 @@
+name: EOC166 temporary validation
+on:
+  push:
+    branches:
+      - temp-eoc166-build-20261216
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout temporary branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Compile EOC165 baseline
+        id: compile
+        continue-on-error: true
+        run: python -m py_compile "ExpedienteObra comunitaria/EOC165.py"
+      - name: Save validation result
+        if: always()
+        run: |
+          mkdir -p validation
+          if [ "${{ steps.compile.outcome }}" = "success" ]; then
+            echo "py_compile=PASS" > validation/result.txt
+          else
+            echo "py_compile=FAIL" > validation/result.txt
+          fi
+          echo "commit=$GITHUB_SHA" >> validation/result.txt
+      - name: Upload validation artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eoc165-baseline-validation
+          path: validation/result.txt
