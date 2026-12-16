@@ -21453,11 +21453,11 @@ class AppExpediente(ctk.CTkToplevel):
         import json
         archivos = [_RutaPlantilla(DB_FILE)]
         try:
-            archivos.append(_RutaPlantilla(padre._archivo_generadores_excel()))
+            archivos.append(_RutaPlantilla(self._archivo_generadores_excel()))
         except Exception:
             pass
         raiz = _RutaPlantilla(DB_FILE).resolve().parent
-        adjuntos = padre._directorio_expediente_adjuntos()
+        adjuntos = self._directorio_expediente_adjuntos()
         for categoria in _ADJUNTOS_TECNICOS:
             try:
                 carpeta = _carpeta_adjuntos(adjuntos, categoria)
@@ -21484,10 +21484,10 @@ class AppExpediente(ctk.CTkToplevel):
             except OSError:
                 continue
         try:
-            partidas = cargar_partidas(padre.id_expediente_actual)
+            partidas = cargar_partidas(self.id_expediente_actual)
         except Exception:
             partidas = None
-        datos_clave = {'version': APP_VERSION, 'id': padre.id_expediente_actual,
+        datos_clave = {'version': APP_VERSION, 'id': self.id_expediente_actual,
                        'datos': datos, 'partidas': partidas, 'archivos': sorted(firmas)}
         return hashlib.sha256(json.dumps(datos_clave, ensure_ascii=False, sort_keys=True,
                                          default=str).encode('utf-8')).hexdigest()
