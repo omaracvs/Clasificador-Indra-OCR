@@ -21542,6 +21542,8 @@ def vista_previa_expediente(self):
                 pdf = _generar_expediente_completo_pdf(
                     self, datos, raiz,
                     lambda numero, titulo: eventos.put(('avance', (numero, titulo))))
+                # La generación puede sincronizar datos; guarda la firma posterior al proceso.
+                clave = _clave_expediente_tecnico_completo(self, datos)
                 try:
                     cache_dir.mkdir(parents=True, exist_ok=True)
                     temporal_pdf = cache_dir / 'VISTA_EXPEDIENTE_TECNICO.tmp.pdf'
