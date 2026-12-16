@@ -1,0 +1,25 @@
+name: EOC166 template transfer
+on:
+  push:
+    branches:
+      - temp-eoc166-build-20261216
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: temp-eoc166-build-20261216
+      - name: Package institutional templates
+        run: |
+          set -euo pipefail
+          test -d "ExpedienteObra comunitaria/plantillas/WORD"
+          mkdir -p /tmp/eoc166-templates
+          cp -a "ExpedienteObra comunitaria/plantillas/WORD/." /tmp/eoc166-templates/
+          cd /tmp
+          zip -qr EOC166_WORD_templates.zip eoc166-templates
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EOC166-WORD-templates
+          path: /tmp/EOC166_WORD_templates.zip
+          retention-days: 2
