@@ -21543,7 +21543,7 @@ class AppExpediente(ctk.CTkToplevel):
                     self, datos, raiz,
                     lambda numero, titulo: eventos.put(('avance', (numero, titulo))))
                 # La generación puede sincronizar datos; guarda la firma posterior al proceso.
-                clave = _clave_expediente_tecnico_completo(self, datos)
+                clave = self._clave_expediente_tecnico_completo(datos)
                 try:
                     cache_dir.mkdir(parents=True, exist_ok=True)
                     temporal_pdf = cache_dir / 'VISTA_EXPEDIENTE_TECNICO.tmp.pdf'
