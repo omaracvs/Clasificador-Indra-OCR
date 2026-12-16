@@ -21447,7 +21447,53 @@ class AppExpediente(ctk.CTkToplevel):
         Thread(target=generar, daemon=True).start()
         self.after(60, actualizar)
 
-    def vista_previa_expediente(self):
+    def _clave_expediente_tecnico_completo(padre, datos):
+    """Firma los insumos del expediente técnico sin explorar carpetas ajenas."""
+    import hashlib
+    import json
+    archivos = [_RutaPlantilla(DB_FILE)]
+    try:
+        archivos.append(_RutaPlantilla(padre._archivo_generadores_excel()))
+    except Exception:
+        pass
+    raiz = _RutaPlantilla(DB_FILE).resolve().parent
+    adjuntos = padre._directorio_expediente_adjuntos()
+    for categoria in _ADJUNTOS_TECNICOS:
+        try:
+            carpeta = _carpeta_adjuntos(adjuntos, categoria)
+            archivos.extend(_archivos_adjuntos_tecnicos(carpeta))
+        except Exception:
+            continue
+    base = _RutaPlantilla(__file__).resolve().parent
+    for ruta in (base / 'plantillas' / 'EXCEL' / 'EXPEDIENTE 2026.xlsx',
+                 base / 'assets' / 'Fondo2.png', base / 'assets' / 'logo_cen.png',
+                 base / 'assets' / 'logo_izq.png', base / 'assets' / 'logo_der.png'):
+        if ruta.is_file():
+            archivos.append(ruta)
+    firmas = []
+    vistos = set()
+    for archivo in archivos:
+        try:
+            ruta = _RutaPlantilla(archivo).resolve()
+            clave = str(ruta).casefold()
+            if clave in vistos or not ruta.is_file():
+                continue
+            vistos.add(clave)
+            estado = ruta.stat()
+            firmas.append((str(ruta), estado.st_size, estado.st_mtime_ns, estado.st_ctime_ns))
+        except OSError:
+            continue
+    try:
+        partidas = cargar_partidas(padre.id_expediente_actual)
+    except Exception:
+        partidas = None
+    datos_clave = {'version': APP_VERSION, 'id': padre.id_expediente_actual,
+                   'datos': datos, 'partidas': partidas, 'archivos': sorted(firmas)}
+    return hashlib.sha256(json.dumps(datos_clave, ensure_ascii=False, sort_keys=True,
+                                     default=str).encode('utf-8')).hexdigest()
+
+
+def vista_previa_expediente(self):
         if self.id_expediente_actual is None:
             messagebox.showwarning(
                 "Sin expediente guardado",
@@ -21479,9 +21525,35 @@ class AppExpediente(ctk.CTkToplevel):
 
         def generar():
             try:
+                import json
+                import shutil
+                clave = _clave_expediente_tecnico_completo(self, datos)
+                cache_dir = _ruta_cache_vista_plantilla(self.id_expediente_actual) / 'completo'
+                pdf_cache = cache_dir / 'VISTA_EXPEDIENTE_TECNICO.pdf'
+                meta_cache = cache_dir / 'firma.json'
+                try:
+                    if (pdf_cache.is_file() and pdf_cache.stat().st_size > 0
+                            and meta_cache.is_file()
+                            and json.loads(meta_cache.read_text(encoding='utf-8')).get('firma') == clave):
+                        eventos.put(('listo', pdf_cache))
+                        return
+                except (OSError, ValueError, TypeError):
+                    pass
                 pdf = _generar_expediente_completo_pdf(
                     self, datos, raiz,
                     lambda numero, titulo: eventos.put(('avance', (numero, titulo))))
+                try:
+                    cache_dir.mkdir(parents=True, exist_ok=True)
+                    temporal_pdf = cache_dir / 'VISTA_EXPEDIENTE_TECNICO.tmp.pdf'
+                    temporal_meta = cache_dir / 'firma.json.tmp'
+                    shutil.copy2(str(pdf), str(temporal_pdf))
+                    os.replace(str(temporal_pdf), str(pdf_cache))
+                    temporal_meta.write_text(json.dumps({'firma': clave}, ensure_ascii=False),
+                                             encoding='utf-8')
+                    os.replace(str(temporal_meta), str(meta_cache))
+                    pdf = pdf_cache
+                except OSError:
+                    pass
                 eventos.put(('listo', pdf))
             except Exception as exc:
                 eventos.put(('error', str(exc)))
