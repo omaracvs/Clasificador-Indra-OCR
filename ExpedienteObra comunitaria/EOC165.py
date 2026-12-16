@@ -21493,7 +21493,7 @@ class AppExpediente(ctk.CTkToplevel):
                                          default=str).encode('utf-8')).hexdigest()
 
 
-def vista_previa_expediente(self):
+    def vista_previa_expediente(self):
         if self.id_expediente_actual is None:
             messagebox.showwarning(
                 "Sin expediente guardado",
