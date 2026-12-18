@@ -12879,8 +12879,8 @@ class VentanaInicio(ctk.CTk):
             font=ctk.CTkFont(size= 8), text_color=COLOR_TEXTO_SECUNDARIO
         ).pack(pady=(2, 3))
 
-        # Accesos institucionales fijos: permanecen visibles y no se desplazan
-        # con la lista de proyectos. Reutilizan las mismas ventanas de Captura.
+        # Accesos institucionales fijos: tres botones iguales y distribuidos
+        # en el ancho disponible, con las ventanas originales de Captura.
         ctk.CTkLabel(
             self, text="PARA USO EXCLUSIVO DE:",
             font=ctk.CTkFont(size=9, weight="bold"),
@@ -12888,30 +12888,33 @@ class VentanaInicio(ctk.CTk):
         ).pack(pady=(2, 1))
         marco_accesos = ctk.CTkFrame(self, fg_color="transparent")
         marco_accesos.pack(fill="x", padx=12, pady=(0, 3))
+        marco_accesos.grid_columnconfigure(0, weight=1, uniform="accesos")
+        marco_accesos.grid_columnconfigure(1, weight=1, uniform="accesos")
+        marco_accesos.grid_columnconfigure(2, weight=1, uniform="accesos")
         ctk.CTkButton(
             marco_accesos,
-            text="PARA USO EXCLUSIVO DEL DEPARTAMENTO DE SEGUIMIENTO A EJECUCIÓN DE PROYECTOS",
+            text="COORDINACIÓN\nGENERAL",
+            command=lambda: VentanaAccesoCoordinacion(self),
+            fg_color="#C49953", hover_color="#A9833E", text_color="black",
+            width=215, height=36, corner_radius=6,
+            font=ctk.CTkFont(size=9, weight="bold")
+        ).grid(row=0, column=0, sticky="ew", padx=3)
+        ctk.CTkButton(
+            marco_accesos,
+            text="SEGUIMIENTO\nA PROYECTOS",
             command=lambda: VentanaAccesoSeguimiento(self),
-            fg_color="#6F1C33", hover_color="#551429", text_color="white",
-            width=245, height=42, corner_radius=6,
-            font=ctk.CTkFont(size=8, weight="bold")
-        ).pack(side="left", expand=True, fill="x", padx=3)
+            fg_color="#A94442", hover_color="#853331", text_color="white",
+            width=215, height=36, corner_radius=6,
+            font=ctk.CTkFont(size=9, weight="bold")
+        ).grid(row=0, column=1, sticky="ew", padx=3)
         ctk.CTkButton(
             marco_accesos,
-            text="PARA USO EXCLUSIVO DE LA DIRECCIÓN DE SEGUIMIENTO PRESUPUESTAL",
+            text="SEGUIMIENTO\nPRESUPUESTAL",
             command=lambda: VentanaAccesoDireccionSeguimientoPresupuestal(self),
             fg_color="#C49953", hover_color="#A9833E", text_color="black",
-            width=245, height=42, corner_radius=6,
-            font=ctk.CTkFont(size=8, weight="bold")
-        ).pack(side="left", expand=True, fill="x", padx=3)
-        ctk.CTkButton(
-            marco_accesos,
-            text="PARA USO EXCLUSIVO DE LA COORDINACIÓN",
-            command=lambda: VentanaAccesoCoordinacion(self),
-            fg_color="#C62828", hover_color="#8E1B23", text_color="white",
-            width=245, height=42, corner_radius=6,
-            font=ctk.CTkFont(size=8, weight="bold")
-        ).pack(side="left", expand=True, fill="x", padx=3)
+            width=215, height=36, corner_radius=6,
+            font=ctk.CTkFont(size=9, weight="bold")
+        ).grid(row=0, column=2, sticky="ew", padx=3)
 
         # Búsqueda fija: permanece visible aunque la lista de proyectos tenga scroll.
         self.var_buscar_folio = tk.StringVar(master=self, value="")
@@ -22264,7 +22267,7 @@ class AppExpediente(ctk.CTkToplevel):
             seccion_seguimiento,
             text="PARA USO EXCLUSIVO DE LA COORDINACIÓN",
             command=lambda: VentanaAccesoCoordinacion(self),
-            fg_color="#C62828", hover_color="#8E1B23", text_color="white",
+            fg_color="#A94442", hover_color="#853331", text_color="white",
             width=790, height=40, corner_radius=6,
             font=ctk.CTkFont(size=11, weight="bold")
         ).pack(padx=12, pady=(6, 12))
