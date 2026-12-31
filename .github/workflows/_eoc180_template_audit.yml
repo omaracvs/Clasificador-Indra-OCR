@@ -37,6 +37,7 @@ jobs:
             "_hash_archivo_reporte_visita","_directorio_reporte_visita",
             "_directorios_avance_reporte_visita","_imagenes_avance_reporte_visita",
             "_guardar_estado_reporte_visita","_cargar_estado_reporte_visita",
+            "_generar_documentos_reporte_visita_obra",
             "_fecha_texto_reporte_visita","_insertar_texto_en_celda_pdf",
             "_insertar_imagen_en_celda_pdf","_crear_reporte_visita_obra_pdf",
             "_crear_reporte_visita_obra_docx",
@@ -82,6 +83,25 @@ jobs:
               datos,total,fecha,observaciones,fotos,pdf_out)
           ns["_crear_reporte_visita_obra_docx"](
               datos,total,fecha,observaciones,fotos,docx_out,5.5,1.55)
+          # Ejecuta también el orquestador real de producción: prueba sus reintentos,
+          # publicación de ambos archivos y validación previa de una sola página.
+          cache_dir=out/"word_validation_cache"
+          cache_dir.mkdir(exist_ok=True)
+          def convertir_y_validar_docx(archivo_word):
+              subprocess.run(
+                  ["libreoffice","--headless","--convert-to","pdf","--outdir",str(cache_dir),str(archivo_word)],
+                  check=True,capture_output=True,text=True)
+              convertido=cache_dir/(Path(archivo_word).stem+".pdf")
+              with fitz.open(convertido) as d:
+                  if len(d)!=1 or abs(d[0].rect.width-612)>1 or abs(d[0].rect.height-792)>1:
+                      raise ValueError("El Word de prueba no conserva una sola página carta.")
+              return convertido
+          ns["_convertir_plantilla_word_a_pdf_cache"]=convertir_y_validar_docx
+          final_dir=out/"salida_final"
+          final_docx,final_pdf=ns["_generar_documentos_reporte_visita_obra"](
+              datos,total,fecha,observaciones,fotos,final_dir)
+          report["orquestador_nombres"]=[final_docx.name,final_pdf.name]
+          report["orquestador_archivos_existen"]=(final_docx.is_file() and final_pdf.is_file())
           pdf_dir=out/"docx_pdf"
           pdf_dir.mkdir(exist_ok=True)
           subprocess.run(["libreoffice","--headless","--convert-to","pdf","--outdir",str(pdf_dir),str(docx_out)],
