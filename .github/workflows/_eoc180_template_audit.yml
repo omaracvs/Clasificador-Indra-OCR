@@ -13,47 +13,108 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Python inspection tools
-        run: python -m pip install pymupdf python-docx pillow
-      - name: Inspect templates and EOC180
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice
+          python -m pip install pymupdf python-docx pillow
+      - name: Audit syntax and generate test documents from actual template functions
         run: |
           python - <<'PY'
           from pathlib import Path
-          import json, py_compile
+          from decimal import Decimal
+          import ast, json, subprocess
+          from PIL import Image, ImageDraw
           import fitz
-          from docx import Document
+
           root=Path("ExpedienteObra comunitaria")
-          py_compile.compile(str(root/"EOC180.py"),doraise=True)
-          pdf=root/"plantillas/WORD/Reporte_de_Visita_de_Obra.pdf"
-          docx=root/"plantillas/WORD/Reporte_de_Visita_de_Obra.docx"
-          report={"source_syntax":"OK","pdf_file_bytes":pdf.stat().st_size,"docx_file_bytes":docx.stat().st_size}
-          with fitz.open(pdf) as d:
+          source=root/"EOC180.py"
+          py_compile=__import__("py_compile")
+          py_compile.compile(str(source),doraise=True)
+          tree=ast.parse(source.read_text(encoding="utf-8"))
+          wanted={
+            "_valor_plantilla","_buscar_plantilla_reporte_visita",
+            "_fecha_texto_reporte_visita","_insertar_texto_en_celda_pdf",
+            "_insertar_imagen_en_celda_pdf","_crear_reporte_visita_obra_pdf",
+            "_crear_reporte_visita_obra_docx",
+          }
+          ns={"Path":Path,"Decimal":Decimal,"_RutaPlantilla":Path,
+              "BASE_DIR":root.resolve(),"__file__":str(source.resolve())}
+          for node in tree.body:
+              if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name in wanted:
+                  exec(compile(ast.Module(body=[node],type_ignores=[]),str(source),"exec"),ns)
+          out=Path("eoc180_template_test")
+          out.mkdir(exist_ok=True)
+          fotos=[]
+          for i in range(6):
+              p=out/f"foto_{i+1}.jpg"
+              im=Image.new("RGB",(1200+(i*170),800+(i*100)),(30+i*25,70+i*15,110+i*12))
+              draw=ImageDraw.Draw(im)
+              draw.text((40,40),f"PRUEBA {i+1}",fill="white")
+              im.save(p,quality=90)
+              fotos.append(p)
+          datos={
+            "nombre_folio":"FOLIO-PRUEBA-001",
+            "nombre_proyecto":"REHABILITACIÓN DE CAMINO RURAL DE PRUEBA",
+            "latitud_longitud":"19.0414, -98.2063",
+            "municipio":"PUEBLA",
+            "localidad":"HEROICA PUEBLA DE ZARAGOZA",
+            "microrregion":"DELEGACIÓN DE PRUEBA",
+            "delegacion":"",
+          }
+          observaciones=("Se verificó el estado físico de la obra, la calidad de los materiales y el avance de los trabajos. "
+                         "Se identificaron acciones de seguimiento y recomendaciones para mantener las condiciones de seguridad. ")*6
+          total=Decimal("125000.00")
+          fecha="31/12/2026"
+          pdf_out=out/"reporte_prueba.pdf"
+          docx_out=out/"reporte_prueba.docx"
+          ns["_crear_reporte_visita_obra_pdf"](
+              datos,total,fecha,observaciones,fotos,pdf_out)
+          ns["_crear_reporte_visita_obra_docx"](
+              datos,total,fecha,observaciones,fotos,docx_out,5.5,1.55)
+          pdf_dir=out/"docx_pdf"
+          pdf_dir.mkdir(exist_ok=True)
+          subprocess.run(["libreoffice","--headless","--convert-to","pdf","--outdir",str(pdf_dir),str(docx_out)],
+                         check=True,capture_output=True,text=True)
+          docx_pdf=pdf_dir/"reporte_prueba.pdf"
+          report={"syntax":"OK","pdf_pages":None,"pdf_images":None,
+                  "docx_pages":None,"docx_images":None,"observations_chars":len(observaciones)}
+          with fitz.open(pdf_out) as d:
               report["pdf_pages"]=len(d)
-              report["pdf_page_points"]=[d[0].rect.width,d[0].rect.height]
+              report["pdf_size_points"]=[d[0].rect.width,d[0].rect.height]
               report["pdf_text"]=d[0].get_text()
-              report["pdf_words"]=d[0].get_text("words")
-              report["pdf_drawings"]=[{"rect":list(x["rect"]),"type":x["type"]} for x in d[0].get_drawings()]
-              report["pdf_images"]=[{"xref":x[0],"width":x[2],"height":x[3]} for x in d[0].get_images(full=True)]
-              d[0].get_pixmap(matrix=fitz.Matrix(1.8,1.8),alpha=False).save("template_pdf.png")
-          doc=Document(docx)
-          report["docx_paragraphs"]=[p.text for p in doc.paragraphs if p.text.strip()]
-          report["docx_tables"]=[[[c.text for c in row.cells] for row in t.rows] for t in doc.tables]
-          report["docx_inline_images"]=len(doc.inline_shapes)
-          report["docx_section_geometry"]=[{"width":s.page_width,"height":s.page_height,"top":s.top_margin,"bottom":s.bottom_margin,"left":s.left_margin,"right":s.right_margin,"header_distance":s.header_distance,"footer_distance":s.footer_distance} for s in doc.sections]
-          report["docx_headers"]=[[p.text for p in s.header.paragraphs] for s in doc.sections]
-          report["docx_footers"]=[[p.text for p in s.footer.paragraphs] for s in doc.sections]
-          Path("template_audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
-          print(json.dumps({k:v for k,v in report.items() if k not in ("pdf_words","pdf_drawings")},ensure_ascii=False,indent=2,default=str))
+              report["pdf_images"]=len(d[0].get_images(full=True))
+              rects=[(39.84,234.87,217.25,383.45),(217.73,234.87,395.11,383.45),
+                     (395.59,234.87,572.25,383.45),(39.84,400.97,217.25,553.39),
+                     (217.73,400.97,395.11,553.39),(395.59,400.97,572.25,553.39)]
+              bboxes=[]
+              for im in d[0].get_image_info(xrefs=True):
+                  bboxes.append(list(im["bbox"]))
+              report["pdf_photo_bboxes"]=bboxes
+              report["pdf_photos_inside_cells"]=(
+                  len(bboxes)==6 and all(any(
+                    b[0]>=r[0] and b[1]>=r[1] and b[2]<=r[2] and b[3]<=r[3]
+                    for r in rects) for b in bboxes))
+              d[0].get_pixmap(matrix=fitz.Matrix(1.5,1.5),alpha=False).save(out/"pdf_result.png")
+          with fitz.open(docx_pdf) as d:
+              report["docx_pages"]=len(d)
+              report["docx_size_points"]=[d[0].rect.width,d[0].rect.height]
+              report["docx_images"]=len(d[0].get_images(full=True))
+              d[0].get_pixmap(matrix=fitz.Matrix(1.5,1.5),alpha=False).save(out/"docx_result.png")
+          assert report["pdf_pages"]==1,report
+          assert report["pdf_images"]==6,report
+          assert report["pdf_photos_inside_cells"],report
+          assert report["docx_pages"]==1,report
+          assert report["docx_images"]==6,report
+          assert "FOLIO-PRUEBA-001" in report["pdf_text"],report
+          (out/"test_result.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
           PY
-      - name: Add original templates to inspection package
-        run: |
-          cp "ExpedienteObra comunitaria/plantillas/WORD/Reporte_de_Visita_de_Obra.pdf" .
-          cp "ExpedienteObra comunitaria/plantillas/WORD/Reporte_de_Visita_de_Obra.docx" .
-      - uses: actions/upload-artifact@v4
+      - name: Upload rendered test outputs and source templates
+        uses: actions/upload-artifact@v4
         with:
-          name: eoc180-template-inspection
+          name: eoc180-generated-documents-test
           path: |
-            template_pdf.png
-            template_audit.json
-            Reporte_de_Visita_de_Obra.pdf
-            Reporte_de_Visita_de_Obra.docx
+            eoc180_template_test/
+            ExpedienteObra comunitaria/plantillas/WORD/Reporte_de_Visita_de_Obra.pdf
+            ExpedienteObra comunitaria/plantillas/WORD/Reporte_de_Visita_de_Obra.docx
