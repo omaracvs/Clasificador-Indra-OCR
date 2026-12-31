@@ -9385,7 +9385,7 @@ def listar_expedientes_guardados(filtro_texto=""):
     carpetas = []
     if raiz.is_dir():
         carpetas = [p for p in raiz.iterdir() if p.is_dir()
-                    and p.name.upper() not in ('PLANTILLAS', 'ASSETS')]
+                    and p.name.upper() not in ('PLANTILLAS', 'ASSETS', 'PLANTILLAS_CONVERTIDAS_PDF')]
     actual = Path(DB_FILE).resolve().parent if DB_FILE else None
     if actual is not None and actual.is_dir() and actual not in [p.resolve() for p in carpetas]:
         carpetas.append(actual)
@@ -12954,7 +12954,7 @@ class VentanaInicio(ctk.CTk):
             
         proyectos = [d for d in os.listdir(BASE_DIR)
                      if os.path.isdir(os.path.join(BASE_DIR, d))
-                     and d.upper() not in ("PLANTILLAS", "ASSETS")]
+                     and d.upper() not in ("PLANTILLAS", "ASSETS", "PLANTILLAS_CONVERTIDAS_PDF")]
 
         filtro = self.var_buscar_folio.get().strip() if hasattr(self, "var_buscar_folio") else ""
         if filtro:
@@ -22249,7 +22249,7 @@ class AppExpediente(ctk.CTkToplevel):
             seccion_seguimiento,
             text="PARA USO EXCLUSIVO DE LA COORDINACIÓN",
             command=lambda: VentanaAccesoCoordinacion(self),
-            fg_color="#A94442", hover_color="#853331", text_color="white",
+            fg_color="#6F1C33", hover_color="#551429", text_color="white",
             width=790, height=40, corner_radius=6,
             font=ctk.CTkFont(size=11, weight="bold")
         ).pack(padx=12, pady=(6, 12))
