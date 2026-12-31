@@ -37,9 +37,7 @@ jobs:
               d[0].get_pixmap(matrix=fitz.Matrix(1.8,1.8),alpha=False).save("template_pdf.png")
           doc=Document(docx)
           report["docx_paragraphs"]=[p.text for p in doc.paragraphs if p.text.strip()]
-          report["docx_tables"]=[{"rows":[[c.text for c in row.cells] for row in t.rows],
-                                  "grid":[int(c.w) if c.w else None for c in t.columns]}
-                                 for t in doc.tables]
+          report["docx_tables"]=[[[c.text for c in row.cells] for row in t.rows] for t in doc.tables]
           report["docx_inline_images"]=len(doc.inline_shapes)
           report["docx_section_geometry"]=[{"width":s.page_width,"height":s.page_height,"top":s.top_margin,"bottom":s.bottom_margin,"left":s.left_margin,"right":s.right_margin,"header_distance":s.header_distance,"footer_distance":s.footer_distance} for s in doc.sections]
           report["docx_headers"]=[[p.text for p in s.header.paragraphs] for s in doc.sections]
