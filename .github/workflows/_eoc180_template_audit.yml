@@ -10,47 +10,46 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install renderers
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libreoffice
-          python -m pip install pymupdf python-docx pillow
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python inspection tools
+        run: python -m pip install pymupdf python-docx pillow
       - name: Inspect templates and EOC180
         run: |
           python - <<'PY'
           from pathlib import Path
-          import json, py_compile, subprocess
+          import json, py_compile
           import fitz
           from docx import Document
           root=Path("ExpedienteObra comunitaria")
           py_compile.compile(str(root/"EOC180.py"),doraise=True)
           pdf=root/"plantillas/WORD/Reporte_de_Visita_de_Obra.pdf"
           docx=root/"plantillas/WORD/Reporte_de_Visita_de_Obra.docx"
-          result={"source_syntax":"OK"}
+          report={"source_syntax":"OK","pdf_file_bytes":pdf.stat().st_size,"docx_file_bytes":docx.stat().st_size}
           with fitz.open(pdf) as d:
-              result["pdf_pages"]=len(d)
-              result["pdf_page_points"]=[d[0].rect.width,d[0].rect.height]
-              result["pdf_text"]=d[0].get_text()
-              result["pdf_images"]=len(d[0].get_images(full=True))
-              d[0].get_pixmap(matrix=fitz.Matrix(1.5,1.5),alpha=False).save("template_pdf.png")
+              report["pdf_pages"]=len(d)
+              report["pdf_page_points"]=[d[0].rect.width,d[0].rect.height]
+              report["pdf_text"]=d[0].get_text()
+              report["pdf_words"]=d[0].get_text("words")
+              report["pdf_drawings"]=[{"rect":list(x["rect"]),"type":x["type"]} for x in d[0].get_drawings()]
+              report["pdf_images"]=[{"xref":x[0],"width":x[2],"height":x[3]} for x in d[0].get_images(full=True)]
+              d[0].get_pixmap(matrix=fitz.Matrix(1.8,1.8),alpha=False).save("template_pdf.png")
           doc=Document(docx)
-          result["docx_paragraphs"]=[p.text for p in doc.paragraphs if p.text.strip()]
-          result["docx_tables"]=[[[c.text for c in row.cells] for row in t.rows] for t in doc.tables]
-          result["docx_inline_images"]=len(doc.inline_shapes)
-          result["docx_section_geometry"]=[{"width":s.page_width,"height":s.page_height,"top":s.top_margin,"bottom":s.bottom_margin,"left":s.left_margin,"right":s.right_margin} for s in doc.sections]
-          subprocess.run(["libreoffice","--headless","--convert-to","pdf","--outdir",".",str(docx)],check=True,capture_output=True)
-          with fitz.open("Reporte_de_Visita_de_Obra.pdf") as d:
-              result["docx_rendered_pages"]=len(d)
-              d[0].get_pixmap(matrix=fitz.Matrix(1.5,1.5),alpha=False).save("template_docx.png")
-          Path("template_audit.json").write_text(json.dumps(result,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
-          print(json.dumps(result,ensure_ascii=False,indent=2,default=str))
+          report["docx_paragraphs"]=[p.text for p in doc.paragraphs if p.text.strip()]
+          report["docx_tables"]=[{"rows":[[c.text for c in row.cells] for row in t.rows],
+                                  "grid":[int(c.w) if c.w else None for c in t.columns]}
+                                 for t in doc.tables]
+          report["docx_inline_images"]=len(doc.inline_shapes)
+          report["docx_section_geometry"]=[{"width":s.page_width,"height":s.page_height,"top":s.top_margin,"bottom":s.bottom_margin,"left":s.left_margin,"right":s.right_margin,"header_distance":s.header_distance,"footer_distance":s.footer_distance} for s in doc.sections]
+          report["docx_headers"]=[[p.text for p in s.header.paragraphs] for s in doc.sections]
+          report["docx_footers"]=[[p.text for p in s.footer.paragraphs] for s in doc.sections]
+          Path("template_audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
+          print(json.dumps({k:v for k,v in report.items() if k not in ("pdf_words","pdf_drawings")},ensure_ascii=False,indent=2,default=str))
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: eoc180-template-inspection
           path: |
             template_pdf.png
-            template_docx.png
             template_audit.json
-
-# retrigger inspection
