@@ -52,3 +52,5 @@ jobs:
             template_pdf.png
             template_docx.png
             template_audit.json
+
+# retrigger inspection
