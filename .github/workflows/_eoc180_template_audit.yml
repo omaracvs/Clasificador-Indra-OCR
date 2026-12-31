@@ -1,0 +1,54 @@
+name: Temporary EOC180 template inspection
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install renderers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice
+          python -m pip install pymupdf python-docx pillow
+      - name: Inspect templates and EOC180
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json, py_compile, subprocess
+          import fitz
+          from docx import Document
+          root=Path("ExpedienteObra comunitaria")
+          py_compile.compile(str(root/"EOC180.py"),doraise=True)
+          pdf=root/"plantillas/WORD/Reporte_de_Visita_de_Obra.pdf"
+          docx=root/"plantillas/WORD/Reporte_de_Visita_de_Obra.docx"
+          result={"source_syntax":"OK"}
+          with fitz.open(pdf) as d:
+              result["pdf_pages"]=len(d)
+              result["pdf_page_points"]=[d[0].rect.width,d[0].rect.height]
+              result["pdf_text"]=d[0].get_text()
+              result["pdf_images"]=len(d[0].get_images(full=True))
+              d[0].get_pixmap(matrix=fitz.Matrix(1.5,1.5),alpha=False).save("template_pdf.png")
+          doc=Document(docx)
+          result["docx_paragraphs"]=[p.text for p in doc.paragraphs if p.text.strip()]
+          result["docx_tables"]=[[[c.text for c in row.cells] for row in t.rows] for t in doc.tables]
+          result["docx_inline_images"]=len(doc.inline_shapes)
+          result["docx_section_geometry"]=[{"width":s.page_width,"height":s.page_height,"top":s.top_margin,"bottom":s.bottom_margin,"left":s.left_margin,"right":s.right_margin} for s in doc.sections]
+          subprocess.run(["libreoffice","--headless","--convert-to","pdf","--outdir",".",str(docx)],check=True,capture_output=True)
+          with fitz.open("Reporte_de_Visita_de_Obra.pdf") as d:
+              result["docx_rendered_pages"]=len(d)
+              d[0].get_pixmap(matrix=fitz.Matrix(1.5,1.5),alpha=False).save("template_docx.png")
+          Path("template_audit.json").write_text(json.dumps(result,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
+          print(json.dumps(result,ensure_ascii=False,indent=2,default=str))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eoc180-template-inspection
+          path: |
+            template_pdf.png
+            template_docx.png
+            template_audit.json
