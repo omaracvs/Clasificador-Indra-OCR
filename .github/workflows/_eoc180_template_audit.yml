@@ -45,9 +45,15 @@ jobs:
           Path("template_audit.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
           print(json.dumps({k:v for k,v in report.items() if k not in ("pdf_words","pdf_drawings")},ensure_ascii=False,indent=2,default=str))
           PY
+      - name: Add original templates to inspection package
+        run: |
+          cp "ExpedienteObra comunitaria/plantillas/WORD/Reporte_de_Visita_de_Obra.pdf" .
+          cp "ExpedienteObra comunitaria/plantillas/WORD/Reporte_de_Visita_de_Obra.docx" .
       - uses: actions/upload-artifact@v4
         with:
           name: eoc180-template-inspection
           path: |
             template_pdf.png
             template_audit.json
+            Reporte_de_Visita_de_Obra.pdf
+            Reporte_de_Visita_de_Obra.docx
