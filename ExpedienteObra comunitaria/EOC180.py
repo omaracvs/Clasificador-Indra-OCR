@@ -17794,8 +17794,15 @@ class VentanaSeguimientoEjecucion(ctk.CTkToplevel):
 
         # Se conservan los accesos solicitados en Departamento de Seguimiento.
         # El recibo sigue disponible desde sus funciones y flujos internos.
-        self._boton_formato(contenido, "REPORTES FÍSICOS FINANCIEROS", self._abrir_reporte)
-        self._boton_formato(contenido, "ACTA CONCLUSIÓN", self._abrir_conclusion)
+        self._boton_formato(
+            contenido, "REPORTES FÍSICOS FINANCIEROS", self._abrir_reporte,
+            color="#6F1C33", hover="#551429", color_texto="white")
+        self._boton_formato(
+            contenido, "ACTA CONCLUSIÓN", self._abrir_conclusion,
+            color="#C49953", hover="#A9833E", color_texto="white")
+        self._boton_formato(
+            contenido, "REPORTE DE VISITA DE OBRA", self._abrir_reporte_visita,
+            color="#6F1C33", hover="#551429", color_texto="white")
 
         # Botón de salida solicitado previamente; queda separado al final.
         ctk.CTkButton(
@@ -17865,11 +17872,14 @@ class VentanaSeguimientoEjecucion(ctk.CTkToplevel):
         self.etiqueta_distribucion.configure(text=self._texto_distribucion_ministraciones())
         messagebox.showinfo("Ministraciones actualizadas", "Se actualizaron los reportes. Las fotografías y fechas existentes se conservaron.", parent=self)
 
-    def _boton_formato(self, parent, texto, comando):
-        ctk.CTkButton(parent, text=texto, command=comando,
-                      fg_color="#6F1C33", hover_color="#551429",
-                      width=430, height=38,
-                      font=ctk.CTkFont(size=12, weight="bold")).pack(pady=8)
+    def _boton_formato(self, parent, texto, comando, color="#6F1C33",
+                       hover="#551429", color_texto="white"):
+        ctk.CTkButton(
+            parent, text=texto, command=comando,
+            fg_color=color, hover_color=hover, text_color=color_texto,
+            width=430, height=38,
+            font=ctk.CTkFont(size=12, weight="bold")
+        ).pack(pady=8)
 
     def _abrir_archivo_word(self, nombres, etiqueta):
         bases = [
@@ -17919,7 +17929,20 @@ class VentanaSeguimientoEjecucion(ctk.CTkToplevel):
         VentanaFormatoSeguimiento(self.master, "RECIBO")
 
     def _abrir_reporte(self):
+        existente = getattr(self.master, "_ventana_reporte_fisico_financiero", None)
+        if existente is not None and existente.winfo_exists():
+            existente.lift()
+            existente.focus_force()
+            return
         VentanaFormatoSeguimiento(self.master, "REPORTE")
+
+    def _abrir_reporte_visita(self):
+        existente = getattr(self.master, "_ventana_reporte_visita", None)
+        if existente is not None and existente.winfo_exists():
+            existente.lift()
+            existente.focus_force()
+            return
+        VentanaFormatoSeguimiento(self.master, "VISITA")
 
 
 
@@ -19242,6 +19265,421 @@ def _insertar_imagen_reporte_pdf(pagina, rectangulo, archivo):
     pagina.insert_image(destino, stream=memoria.getvalue(), keep_proportion=True, overlay=True)
 
 
+
+def _hash_archivo_reporte_visita(archivo):
+    import hashlib
+    sha = hashlib.sha256()
+    with open(archivo, "rb") as origen:
+        for bloque in iter(lambda: origen.read(1024 * 1024), b""):
+            sha.update(bloque)
+    return sha.hexdigest()
+
+
+def _directorio_reporte_visita(raiz):
+    from pathlib import Path
+    carpeta = Path(raiz) / "SEGUIMIENTO" / "REPORTE DE VISITA DE OBRA"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    return carpeta
+
+
+def _cargar_estado_reporte_visita(raiz):
+    import json
+    from pathlib import Path
+    carpeta = _directorio_reporte_visita(raiz)
+    archivo_estado = carpeta / "seleccion.json"
+    try:
+        estado = json.loads(archivo_estado.read_text(encoding="utf-8")) if archivo_estado.is_file() else {}
+        if not isinstance(estado, dict):
+            estado = {}
+    except Exception:
+        estado = {}
+    avance = _carpeta_adjuntos(Path(raiz), "AVANCE DE OBRA")
+    permitidas = {
+        ruta.resolve(): etapa
+        for etapa, ruta in _imagenes_avance_para_acta(avance)
+    }
+    seleccion = []
+    hashes = set()
+    referencias = estado.get("fotos", [])
+    if not isinstance(referencias, list):
+        referencias = []
+    for referencia in referencias[:6]:
+        ruta = None
+        if isinstance(referencia, dict):
+            etapa = str(referencia.get("etapa") or "").strip().upper()
+            nombre = str(referencia.get("archivo") or "").strip()
+            candidato = (avance / etapa / nombre).resolve() if etapa and nombre else None
+            try:
+                if (candidato is not None and permitidas.get(candidato) == etapa
+                        and candidato.is_file()
+                        and _hash_archivo_reporte_visita(candidato) == referencia.get("sha256")):
+                    huella = _hash_archivo_reporte_visita(candidato)
+                    if huella not in hashes:
+                        ruta = candidato
+                        hashes.add(huella)
+            except (OSError, ValueError):
+                ruta = None
+        seleccion.append(ruta)
+    seleccion.extend([None] * (6 - len(seleccion)))
+    estado["fotos"] = referencias[:6]
+    estado["fecha"] = str(estado.get("fecha") or "").strip()
+    estado["observaciones"] = str(estado.get("observaciones") or "")
+    return estado, seleccion[:6]
+
+
+def _guardar_estado_reporte_visita(raiz, fecha, observaciones, fotografias):
+    import json
+    import os
+    import tempfile
+    from pathlib import Path
+    carpeta = _directorio_reporte_visita(raiz)
+    avance = _carpeta_adjuntos(Path(raiz), "AVANCE DE OBRA")
+    permitidas = {
+        ruta.resolve(): etapa
+        for etapa, ruta in _imagenes_avance_para_acta(avance)
+    }
+    referencias = []
+    hashes = set()
+    fotografias = list(fotografias or [])[:6]
+    fotografias.extend([None] * (6 - len(fotografias)))
+    for fotografia in fotografias:
+        if fotografia in (None, ""):
+            referencias.append(None)
+            continue
+        ruta = Path(fotografia).resolve()
+        etapa = permitidas.get(ruta)
+        if not etapa or not ruta.is_file():
+            raise ValueError("Una fotografía seleccionada ya no pertenece a las carpetas ANTES, DURANTE o DESPUÉS.")
+        huella = _hash_archivo_reporte_visita(ruta)
+        if huella in hashes:
+            raise ValueError("No se permite repetir una fotografía en dos espacios del mismo reporte.")
+        hashes.add(huella)
+        referencias.append({
+            "etapa": etapa,
+            "archivo": ruta.name,
+            "sha256": huella,
+        })
+    datos = {
+        "version": 1,
+        "fecha": str(fecha or "").strip(),
+        "observaciones": str(observaciones or ""),
+        "fotos": referencias,
+    }
+    temporal = None
+    try:
+        with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", prefix="_seleccion_visita_",
+                suffix=".tmp", dir=carpeta, delete=False) as archivo:
+            temporal = Path(archivo.name)
+            json.dump(datos, archivo, ensure_ascii=False, indent=2)
+            archivo.flush()
+            os.fsync(archivo.fileno())
+        os.replace(str(temporal), str(carpeta / "seleccion.json"))
+    finally:
+        if temporal is not None:
+            temporal.unlink(missing_ok=True)
+    return carpeta / "seleccion.json"
+
+
+def _buscar_plantilla_reporte_visita(extension):
+    import sys
+    from pathlib import Path
+    extension = str(extension or "").lower().lstrip(".")
+    if extension not in ("pdf", "docx"):
+        raise ValueError("La plantilla debe ser PDF o DOCX.")
+    nombre = "Reporte_de_Visita_de_Obra." + extension
+    bases = [Path(BASE_DIR), Path(__file__).resolve().parent]
+    if hasattr(sys, "_MEIPASS"):
+        bases.append(Path(sys._MEIPASS))
+    subcarpetas = (
+        ("plantillas", "WORD"),
+        ("Plantillas", "WORD"),
+        ("assets", "WORD"),
+        ("assets", "word"),
+        ("assets", "plantillas", "WORD"),
+        ("plantillas_actualizadas", "WORD"),
+        ("WORD",),
+    )
+    revisadas = set()
+    for base in bases:
+        for partes in subcarpetas:
+            candidato = base.joinpath(*partes, nombre)
+            clave = str(candidato.resolve()).casefold()
+            if clave in revisadas:
+                continue
+            revisadas.add(clave)
+            if candidato.is_file():
+                return candidato
+    raise FileNotFoundError("No se encontró " + nombre + " en las carpetas de plantillas del programa.")
+
+
+def _fecha_texto_reporte_visita(fecha):
+    from datetime import datetime
+    texto = str(fecha or "").strip()
+    formatos = ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d")
+    fecha_valida = None
+    for formato in formatos:
+        try:
+            fecha_valida = datetime.strptime(texto, formato)
+            break
+        except ValueError:
+            continue
+    if fecha_valida is None:
+        raise ValueError("La fecha del reporte debe escribirse como DD/MM/AAAA.")
+    meses = (
+        "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+        "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE",
+    )
+    return f"{fecha_valida.day:02d} DE {meses[fecha_valida.month - 1]} DE {fecha_valida.year}"
+
+
+def _crear_reporte_visita_obra_pdf(datos, total_presupuesto, fecha, observaciones,
+                                    fotografias, salida):
+    """Rellena el PDF original en sus celdas; conserva tamaño carta y una página."""
+    import fitz
+    import os
+    from pathlib import Path
+    plantilla = _buscar_plantilla_reporte_visita("pdf")
+    documento = fitz.open(str(plantilla))
+    if documento.page_count != 1:
+        documento.close()
+        raise ValueError("La plantilla PDF de Reporte de Visita debe contener exactamente una página.")
+    pagina = documento[0]
+    if abs(pagina.rect.width - 612) > 1 or abs(pagina.rect.height - 792) > 1:
+        documento.close()
+        raise ValueError("La plantilla PDF de Reporte de Visita debe conservar tamaño carta.")
+    folio = _valor_plantilla(datos, "nombre_folio") or _valor_plantilla(datos, "nombre_proyecto")
+    coordinadas = _valor_plantilla(datos, "latitud_longitud")
+    nombre_proyecto = _valor_plantilla(datos, "nombre_proyecto")
+    importe = "$ " + f'{Decimal(str(total_presupuesto or 0)):,.2f}'
+    # En EOC180 la captura ofrece MACRORREGIÓN y MICRORREGIÓN; se usa
+    # MICRORREGIÓN para completar la columna territorial "Delegación".
+    delegacion = (
+        _valor_plantilla(datos, "delegacion")
+        or _valor_plantilla(datos, "microrregion")
+        or _valor_plantilla(datos, "macrorregion")
+    )
+    localidad = _valor_plantilla(datos, "localidad")
+    municipio = _valor_plantilla(datos, "municipio")
+    fecha_reporte = _fecha_texto_reporte_visita(fecha)
+    campos = (
+        (folio, (39.84, 87.26, 217.25, 99.74), 8.0, 5.0, True),
+        (coordinadas, (217.73, 87.26, 395.11, 99.74), 8.0, 5.0, True),
+        (fecha_reporte, (395.59, 87.26, 572.25, 99.74), 7.8, 5.0, True),
+        (nombre_proyecto, (147.86, 119.18, 572.25, 134.90), 8.2, 5.0, False),
+        (importe, (147.86, 134.90, 572.25, 149.66), 8.2, 5.0, False),
+        (delegacion, (147.86, 168.98, 305.80, 198.02), 8.0, 5.0, False),
+        (localidad, (378.31, 168.98, 572.25, 183.74), 7.8, 5.0, False),
+        (municipio, (378.31, 183.74, 572.25, 198.02), 7.8, 5.0, False),
+    )
+    try:
+        for valor, rectangulo, tamano, minimo, centrado in campos:
+            _insertar_texto_en_celda_pdf(
+                pagina, rectangulo, valor, centrado=centrado,
+                vertical_centrado=True, tamano=tamano, minimo=minimo)
+        texto_observaciones = str(observaciones or "").strip() or "SIN OBSERVACIONES"
+        _insertar_texto_en_celda_pdf(
+            pagina, (39.84, 572.71, 572.26, 640.54), texto_observaciones,
+            centrado=False, vertical_centrado=False, tamano=8.0, minimo=4.5)
+        rectangulos_fotograficos = (
+            (39.84, 234.87, 217.25, 383.45),
+            (217.73, 234.87, 395.11, 383.45),
+            (395.59, 234.87, 572.25, 383.45),
+            (39.84, 400.97, 217.25, 553.39),
+            (217.73, 400.97, 395.11, 553.39),
+            (395.59, 400.97, 572.25, 553.39),
+        )
+        for rectangulo, fotografia in zip(rectangulos_fotograficos, list(fotografias or [])[:6]):
+            if fotografia is not None:
+                ruta_foto = Path(fotografia).resolve()
+                if not ruta_foto.is_file():
+                    raise FileNotFoundError("Ya no existe una fotografía seleccionada: " + str(ruta_foto))
+                _insertar_imagen_en_celda_pdf(pagina, rectangulo, ruta_foto)
+        salida = Path(salida)
+        salida.parent.mkdir(parents=True, exist_ok=True)
+        temporal = salida.with_name(salida.stem + ".tmp.pdf")
+        documento.save(str(temporal), garbage=4, deflate=True)
+        documento.close()
+        with fitz.open(str(temporal)) as comprobacion:
+            if comprobacion.page_count != 1:
+                raise RuntimeError("El Reporte de Visita generado debe conservar exactamente una página.")
+            if abs(comprobacion[0].rect.width - 612) > 1 or abs(comprobacion[0].rect.height - 792) > 1:
+                raise RuntimeError("El Reporte de Visita generado debe conservar tamaño carta.")
+        os.replace(str(temporal), str(salida))
+        return salida
+    except Exception:
+        try:
+            documento.close()
+        except Exception:
+            pass
+        try:
+            temporal = Path(salida).with_name(Path(salida).stem + ".tmp.pdf")
+            temporal.unlink(missing_ok=True)
+        except Exception:
+            pass
+        raise
+
+
+def _crear_reporte_visita_obra_docx(datos, total_presupuesto, fecha, observaciones,
+                                     fotografias, salida, tamano_observaciones=7.0,
+                                     alto_fotografia=1.78):
+    """Rellena el DOCX oficial respetando sus tablas y espacios originales."""
+    from pathlib import Path
+    from docx import Document
+    from docx.shared import Inches, Pt
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
+    from docx.oxml.ns import qn
+    from PIL import Image, ImageOps
+    plantilla = _buscar_plantilla_reporte_visita("docx")
+    documento = Document(str(plantilla))
+    if len(documento.sections) != 1 or len(documento.tables) < 7:
+        raise ValueError("La plantilla DOCX de Reporte de Visita no conserva la estructura original esperada.")
+    folio = _valor_plantilla(datos, "nombre_folio") or _valor_plantilla(datos, "nombre_proyecto")
+    coordenadas = _valor_plantilla(datos, "latitud_longitud")
+    importe = "$ " + f'{Decimal(str(total_presupuesto or 0)):,.2f}'
+    delegacion = (
+        _valor_plantilla(datos, "delegacion")
+        or _valor_plantilla(datos, "microrregion")
+        or _valor_plantilla(datos, "macrorregion")
+    )
+    fecha_reporte = _fecha_texto_reporte_visita(fecha)
+    def escribir_celda(celda, valor, alineacion=WD_ALIGN_PARAGRAPH.LEFT, tamano=8.0):
+        parrafos = list(celda.paragraphs)
+        if not parrafos:
+            parrafo = celda.add_paragraph()
+        else:
+            parrafo = parrafos[0]
+        for extra in parrafos[1:]:
+            extra._element.getparent().remove(extra._element)
+        for corrida in list(parrafo.runs):
+            parrafo._p.remove(corrida._r)
+        parrafo.alignment = alineacion
+        parrafo.paragraph_format.space_before = Pt(0)
+        parrafo.paragraph_format.space_after = Pt(0)
+        parrafo.paragraph_format.line_spacing = 1.0
+        corrida = parrafo.add_run(str(valor or ""))
+        corrida.font.name = "Arial"
+        corrida.font.size = Pt(tamano)
+        try:
+            corrida._element.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "Arial")
+        except Exception:
+            pass
+        celda.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+    def insertar_fotografia(celda, fotografia):
+        parrafos = list(celda.paragraphs)
+        parrafo = parrafos[0] if parrafos else celda.add_paragraph()
+        for extra in parrafos[1:]:
+            extra._element.getparent().remove(extra._element)
+        for corrida in list(parrafo.runs):
+            parrafo._p.remove(corrida._r)
+        parrafo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        parrafo.paragraph_format.space_before = Pt(0)
+        parrafo.paragraph_format.space_after = Pt(0)
+        parrafo.paragraph_format.line_spacing = 1.0
+        celda.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        if fotografia is None:
+            return
+        ruta = Path(fotografia).resolve()
+        if not ruta.is_file():
+            raise FileNotFoundError("Ya no existe una fotografía seleccionada: " + str(ruta))
+        with Image.open(ruta) as imagen_original:
+            imagen = ImageOps.exif_transpose(imagen_original)
+            ancho, alto = imagen.size
+        if ancho <= 0 or alto <= 0:
+            raise ValueError("Una de las fotografías seleccionadas no tiene dimensiones válidas.")
+        max_ancho = 2.32
+        max_alto = max(1.35, min(1.82, float(alto_fotografia)))
+        escala = min(max_ancho / ancho, max_alto / alto)
+        corrida = parrafo.add_run()
+        corrida.add_picture(
+            str(ruta), width=Inches(ancho * escala),
+            height=Inches(alto * escala))
+    tablas = documento.tables
+    tabla_folio = tablas[1]
+    if len(tabla_folio.rows) < 2 or len(tabla_folio.columns) < 3:
+        raise ValueError("La tabla de folio, coordenadas y fecha está incompleta.")
+    for columna, valor in enumerate((folio, coordenadas, fecha_reporte)):
+        escribir_celda(tabla_folio.rows[1].cells[columna], valor,
+                       WD_ALIGN_PARAGRAPH.CENTER, 7.5)
+    tabla_proyecto = tablas[2]
+    escribir_celda(tabla_proyecto.rows[0].cells[1], _valor_plantilla(datos, "nombre_proyecto"),
+                   WD_ALIGN_PARAGRAPH.LEFT, 8.0)
+    escribir_celda(tabla_proyecto.rows[1].cells[1], importe,
+                   WD_ALIGN_PARAGRAPH.LEFT, 8.0)
+    tabla_ubicacion = tablas[3]
+    escribir_celda(tabla_ubicacion.rows[0].cells[1], delegacion,
+                   WD_ALIGN_PARAGRAPH.LEFT, 7.5)
+    escribir_celda(tabla_ubicacion.rows[0].cells[3], _valor_plantilla(datos, "localidad"),
+                   WD_ALIGN_PARAGRAPH.LEFT, 7.5)
+    escribir_celda(tabla_ubicacion.rows[1].cells[3], _valor_plantilla(datos, "municipio"),
+                   WD_ALIGN_PARAGRAPH.LEFT, 7.5)
+    tabla_fotos = tablas[4]
+    if len(tabla_fotos.rows) < 4 or len(tabla_fotos.columns) < 3:
+        raise ValueError("La tabla de evidencia fotográfica no conserva sus seis espacios.")
+    fotos = list(fotografias or [])[:6]
+    fotos.extend([None] * (6 - len(fotos)))
+    for indice, fotografia in enumerate(fotos):
+        fila = 1 if indice < 3 else 3
+        columna = indice if indice < 3 else indice - 3
+        insertar_fotografia(tabla_fotos.rows[fila].cells[columna], fotografia)
+    tabla_observaciones = tablas[5]
+    texto_observaciones = str(observaciones or "").strip() or "SIN OBSERVACIONES"
+    escribir_celda(tabla_observaciones.rows[0].cells[0], texto_observaciones,
+                   WD_ALIGN_PARAGRAPH.LEFT, tamano_observaciones)
+    salida = Path(salida)
+    salida.parent.mkdir(parents=True, exist_ok=True)
+    documento.save(str(salida))
+    return salida
+
+
+def _generar_documentos_reporte_visita_obra(datos, total_presupuesto, fecha,
+                                             observaciones, fotografias, carpeta):
+    import os
+    from pathlib import Path
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    destino_docx = carpeta / "REPORTE_DE_VISITA_DE_OBRA.docx"
+    destino_pdf = carpeta / "REPORTE_DE_VISITA_DE_OBRA.pdf"
+    temporal_docx = carpeta / "REPORTE_DE_VISITA_DE_OBRA.tmp.docx"
+    temporal_pdf = carpeta / "REPORTE_DE_VISITA_DE_OBRA.tmp.pdf"
+    errores_word = []
+    convertido = False
+    for tamano_obs, alto_foto in ((7.0, 1.78), (6.0, 1.68), (5.5, 1.55)):
+        temporal_docx.unlink(missing_ok=True)
+        try:
+            _crear_reporte_visita_obra_docx(
+                datos, total_presupuesto, fecha, observaciones,
+                fotografias, temporal_docx,
+                tamano_observaciones=tamano_obs,
+                alto_fotografia=alto_foto)
+            # El convertidor compartido confirma que el DOCX no genera segunda página.
+            _convertir_plantilla_word_a_pdf_cache(temporal_docx)
+            convertido = True
+            break
+        except Exception as exc:
+            errores_word.append(str(exc))
+    if not convertido:
+        temporal_docx.unlink(missing_ok=True)
+        raise RuntimeError(
+            "No fue posible ajustar la plantilla Word a una sola página. "
+            + (errores_word[-1] if errores_word else "Error de conversión desconocido.")
+        )
+    try:
+        temporal_pdf.unlink(missing_ok=True)
+        _crear_reporte_visita_obra_pdf(
+            datos, total_presupuesto, fecha, observaciones,
+            fotografias, temporal_pdf)
+        # El PDF de salida se crea sobre el PDF original, no sobre una reconstrucción.
+        os.replace(str(temporal_docx), str(destino_docx))
+        os.replace(str(temporal_pdf), str(destino_pdf))
+        return destino_docx, destino_pdf
+    except Exception:
+        temporal_docx.unlink(missing_ok=True)
+        temporal_pdf.unlink(missing_ok=True)
+        raise
+
+
 class VentanaFormatoSeguimiento(ctk.CTkToplevel):
     """Ventanas independientes para los formatos de Seguimiento a Ejecución."""
 
@@ -19249,6 +19687,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         "CONCLUSION": "ACTA DE CONCLUSIÓN",
         "RECIBO": "RECIBO DE ENTREGA DE AYUDA SOCIAL",
         "REPORTE": "REPORTE DE AVANCE FÍSICO-FINANCIERO",
+        "VISITA": "REPORTE DE VISITA DE OBRA",
     }
 
     def __init__(self, master, tipo):
@@ -19258,17 +19697,27 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         self.title(self.TITULOS[tipo])
         self.configure(fg_color=COLOR_FONDO)
         self.transient(master)
+        self._mostrar_alpha_inicial = tipo in ("CONCLUSION", "REPORTE", "VISITA")
+        if self._mostrar_alpha_inicial:
+            try:
+                self.attributes("-alpha", 0.0)
+            except Exception:
+                self._mostrar_alpha_inicial = False
         self.lift()
         self.focus_force()
         self.attributes("-topmost", True)
         self.after(300, lambda: self.attributes("-topmost", False))
-        self.geometry("900x540" if tipo == "CONCLUSION" else ("980x650" if tipo == "REPORTE" else "760x420"))
+        self.geometry(
+            "900x540" if tipo == "CONCLUSION" else
+            ("980x650" if tipo == "REPORTE" else
+             ("1080x800" if tipo == "VISITA" else "760x420")))
         self.minsize(700, 420)
         self.grid_columnconfigure(0, weight=1)
         self.protocol(
             "WM_DELETE_WINDOW",
             self._solicitar_cierre_reporte if tipo == "REPORTE" else
-            (self._solicitar_cierre_acta if tipo == "CONCLUSION" else self._cerrar)
+            (self._solicitar_cierre_acta if tipo == "CONCLUSION" else
+             (self._cerrar_reporte_visita if tipo == "VISITA" else self._cerrar))
         )
 
         if tipo == "RECIBO":
@@ -19286,8 +19735,29 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         elif tipo == "RECIBO":
             self._construir_recibo()
         elif tipo == "REPORTE":
+            self.master._ventana_reporte_fisico_financiero = self
             self._construir_reporte()
-        self.after_idle(lambda: _centrar_ventana_ctk(self))
+        elif tipo == "VISITA":
+            self.master._ventana_reporte_visita = self
+            self._construir_reporte_visita()
+        self.after_idle(self._mostrar_y_centrar)
+
+    def _mostrar_y_centrar(self):
+        try:
+            self.deiconify()
+        except Exception:
+            pass
+        if getattr(self, "_mostrar_alpha_inicial", False):
+            try:
+                self.attributes("-alpha", 1.0)
+            except Exception:
+                pass
+        _centrar_ventana_ctk(self)
+        try:
+            self.lift()
+            self.focus_force()
+        except Exception:
+            pass
 
     def _construir_conclusion(self):
         """Ventana del Acta con vista previa y tres fotografías seleccionables por etapa."""
@@ -19510,7 +19980,8 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         ).grid(row=0, column=1, padx=4, sticky="e")
 
         self._actualizar_panel_fotos_acta()
-        self.after_idle(self._refrescar_miniatura_acta)
+        # La ventana se muestra primero; la creación y rasterización del PDF queda diferida.
+        self.after(450, self._refrescar_miniatura_acta)
 
     def _ruta_previa_acta(self):
         """Devuelve la ruta temporal de la miniatura del Acta, separada de los adjuntos."""
@@ -19932,6 +20403,270 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                      for x in cargar_partidas(self.master.id_expediente_actual)), Decimal('0'))
         return datos, total
 
+    def _construir_reporte_visita(self):
+        """Formulario independiente para observaciones y seis fotografías del Reporte de Visita."""
+        from datetime import datetime
+        from pathlib import Path
+        ancho = max(920, min(1080, self.winfo_screenwidth() - 40))
+        alto = max(700, min(820, self.winfo_screenheight() - 60))
+        self.geometry(f"{ancho}x{alto}")
+        self.minsize(min(900, ancho), min(660, alto))
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(2, weight=1)
+        self._visita_raiz = Path(self.master._directorio_expediente_adjuntos()).resolve()
+        self._visita_carpeta = _directorio_reporte_visita(self._visita_raiz)
+        self._visita_avance = _carpeta_adjuntos(self._visita_raiz, "AVANCE DE OBRA")
+        estado, seleccion = _cargar_estado_reporte_visita(self._visita_raiz)
+        self._visita_candidatos = {}
+        self._visita_foto_por_etiqueta = {}
+        for etapa, ruta in _imagenes_avance_para_acta(self._visita_avance):
+            etiqueta = f"{etapa} | {ruta.name}"
+            self._visita_candidatos[etiqueta] = ruta
+            self._visita_foto_por_etiqueta[str(ruta.resolve())] = etiqueta
+        opciones = [""] + list(self._visita_candidatos.keys())
+        self._visita_combos = []
+        self._visita_valores_previos = []
+        self._visita_habilitar_guardado = False
+
+        titulo = ctk.CTkLabel(
+            self, text="REPORTE DE VISITA DE OBRA",
+            font=ctk.CTkFont(size=14, weight="bold"),
+            text_color=COLOR_ACENTO)
+        titulo.grid(row=0, column=0, padx=16, pady=(12, 6), sticky="w")
+
+        datos, total = self._datos_actuales_formato()
+        folio = _valor_plantilla(datos, "nombre_folio") or _valor_plantilla(datos, "nombre_proyecto") or "—"
+        proyecto = _valor_plantilla(datos, "nombre_proyecto") or "SIN NOMBRE DE PROYECTO"
+        delegacion = (_valor_plantilla(datos, "delegacion")
+                      or _valor_plantilla(datos, "microrregion")
+                      or _valor_plantilla(datos, "macrorregion") or "—")
+        resumen = ctk.CTkFrame(
+            self, fg_color=COLOR_PANEL, border_width=1,
+            border_color=COLOR_GUINDA, corner_radius=8)
+        resumen.grid(row=1, column=0, padx=14, pady=(2, 8), sticky="ew")
+        resumen.grid_columnconfigure((0, 1, 2), weight=1, uniform="visita_datos")
+        valores = (
+            ("FOLIO", folio),
+            ("COORDENADAS", _valor_plantilla(datos, "latitud_longitud") or "—"),
+            ("APORTACIÓN ESTATAL", "$ " + f"{Decimal(str(total or 0)):,.2f}"),
+            ("PROYECTO", proyecto),
+            ("DELEGACIÓN (MICRORREGIÓN)", delegacion),
+            ("LOCALIDAD / MUNICIPIO",
+             " / ".join(v for v in (
+                 _valor_plantilla(datos, "localidad"),
+                 _valor_plantilla(datos, "municipio")) if v) or "—"),
+        )
+        for i, (etiqueta, valor) in enumerate(valores):
+            fila, columna = divmod(i, 3)
+            celda = ctk.CTkFrame(resumen, fg_color=COLOR_FONDO, corner_radius=5)
+            celda.grid(row=fila, column=columna, sticky="nsew", padx=4, pady=4)
+            ctk.CTkLabel(
+                celda, text=etiqueta, text_color=COLOR_ACENTO,
+                font=ctk.CTkFont(size=8, weight="bold")
+            ).pack(anchor="w", padx=7, pady=(4, 1))
+            ctk.CTkLabel(
+                celda, text=valor, text_color=COLOR_TEXTO,
+                font=ctk.CTkFont(size=9), justify="left",
+                anchor="w", wraplength=max(170, int((ancho - 90) / 3) - 12)
+            ).pack(fill="x", padx=7, pady=(0, 5))
+
+        contenido = ctk.CTkScrollableFrame(
+            self, fg_color=COLOR_PANEL, corner_radius=8)
+        contenido.grid(row=2, column=0, padx=14, pady=(0, 8), sticky="nsew")
+        contenido.grid_columnconfigure((0, 1, 2), weight=1, uniform="visita_fotos")
+        ctk.CTkLabel(
+            contenido, text="SELECCIÓN DE FOTOGRAFÍAS",
+            text_color=COLOR_ACENTO,
+            font=ctk.CTkFont(size=10, weight="bold")
+        ).grid(row=0, column=0, columnspan=3, padx=8, pady=(10, 4), sticky="w")
+        ctk.CTkLabel(
+            contenido,
+            text="Elige una fotografía distinta para cada espacio. Se utilizan los originales guardados en ANTES, DURANTE y DESPUÉS.",
+            text_color=COLOR_TEXTO_SECUNDARIO,
+            font=ctk.CTkFont(size=8), wraplength=ancho - 80,
+            justify="left"
+        ).grid(row=1, column=0, columnspan=3, padx=8, pady=(0, 8), sticky="w")
+        etapas = ("ANTES", "DURANTE", "DESPUÉS")
+        for indice in range(6):
+            fila = 2 + indice // 3
+            columna = indice % 3
+            tarjeta = ctk.CTkFrame(
+                contenido, fg_color=COLOR_FONDO,
+                border_width=1, border_color="#C9BDAF", corner_radius=7)
+            tarjeta.grid(row=fila, column=columna, sticky="nsew",
+                         padx=6, pady=6)
+            ctk.CTkLabel(
+                tarjeta, text=f"CONDICIÓN ACTUAL ({indice + 1})",
+                text_color=COLOR_GUINDA,
+                font=ctk.CTkFont(size=9, weight="bold")
+            ).pack(fill="x", padx=7, pady=(8, 4))
+            inicial = ""
+            if indice < len(seleccion) and seleccion[indice] is not None:
+                inicial = self._visita_foto_por_etiqueta.get(
+                    str(seleccion[indice].resolve()), "")
+            combo = ctk.CTkComboBox(
+                tarjeta, values=opciones, state="readonly",
+                command=lambda valor, i=indice: self._cambiar_foto_reporte_visita(i, valor),
+                width=max(210, int((ancho - 100) / 3) - 20),
+                height=32, font=ctk.CTkFont(size=8),
+                dropdown_font=ctk.CTkFont(size=8))
+            combo.set(inicial)
+            combo.pack(fill="x", padx=7, pady=(0, 8))
+            self._visita_combos.append(combo)
+            self._visita_valores_previos.append(inicial)
+
+        fila_obs = 4
+        ctk.CTkLabel(
+            contenido, text="OBSERVACIONES",
+            text_color=COLOR_ACENTO,
+            font=ctk.CTkFont(size=10, weight="bold")
+        ).grid(row=fila_obs, column=0, columnspan=3,
+               padx=8, pady=(12, 4), sticky="w")
+        self._visita_observaciones = ctk.CTkTextbox(
+            contenido, height=105, wrap="word",
+            fg_color="white", text_color="#2B2421",
+            border_width=1, border_color="#BBAE9F",
+            font=ctk.CTkFont(size=10))
+        self._visita_observaciones.grid(
+            row=fila_obs + 1, column=0, columnspan=3,
+            padx=8, pady=(0, 10), sticky="ew")
+        texto_obs = estado.get("observaciones") or ""
+        if texto_obs:
+            self._visita_observaciones.insert("1.0", texto_obs)
+        fecha_default = estado.get("fecha") or datetime.now().strftime("%d/%m/%Y")
+        marco_fecha = ctk.CTkFrame(contenido, fg_color="transparent")
+        marco_fecha.grid(row=fila_obs + 2, column=0, columnspan=3,
+                         sticky="w", padx=8, pady=(0, 10))
+        ctk.CTkLabel(
+            marco_fecha, text="FECHA DEL REPORTE (DD/MM/AAAA):",
+            text_color=COLOR_TEXTO, font=ctk.CTkFont(size=9, weight="bold")
+        ).pack(side="left", padx=(0, 8))
+        self._visita_fecha = ctk.CTkEntry(
+            marco_fecha, width=135, justify="center",
+            fg_color="white", text_color="#2B2421")
+        self._visita_fecha.pack(side="left")
+        self._visita_fecha.insert(0, fecha_default)
+
+        self._visita_observaciones.bind(
+            "<KeyRelease>", lambda _evento: self._guardar_formulario_reporte_visita())
+        self._visita_fecha.bind(
+            "<FocusOut>", lambda _evento: self._guardar_formulario_reporte_visita())
+        self._visita_habilitar_guardado = True
+        self._guardar_formulario_reporte_visita()
+
+        botones = ctk.CTkFrame(self, fg_color="transparent")
+        botones.grid(row=3, column=0, pady=(2, 12))
+        ctk.CTkButton(
+            botones, text="GENERAR REPORTE DE VISITA",
+            command=self._generar_reporte_visita,
+            fg_color=COLOR_GUINDA, hover_color="#551429",
+            text_color="white", width=245, height=38,
+            font=ctk.CTkFont(size=10, weight="bold")
+        ).pack(side="left", padx=7)
+        ctk.CTkButton(
+            botones, text="CERRAR",
+            command=self._cerrar_reporte_visita,
+            fg_color="#6B625C", hover_color="#514944",
+            text_color="white", width=120, height=38,
+            font=ctk.CTkFont(size=10, weight="bold")
+        ).pack(side="left", padx=7)
+
+    def _fotografias_seleccionadas_reporte_visita(self):
+        return [
+            self._visita_candidatos.get(combo.get())
+            for combo in getattr(self, "_visita_combos", [])
+        ]
+
+    def _guardar_formulario_reporte_visita(self, mostrar_error=False):
+        if not getattr(self, "_visita_habilitar_guardado", False):
+            return
+        fecha = self._visita_fecha.get().strip() if hasattr(self, "_visita_fecha") else ""
+        observaciones = (
+            self._visita_observaciones.get("1.0", "end").strip()
+            if hasattr(self, "_visita_observaciones") else ""
+        )
+        try:
+            _guardar_estado_reporte_visita(
+                self._visita_raiz, fecha, observaciones,
+                self._fotografias_seleccionadas_reporte_visita())
+        except Exception as exc:
+            if mostrar_error:
+                messagebox.showwarning(
+                    "REPORTE DE VISITA DE OBRA", str(exc), parent=self)
+
+    def _cambiar_foto_reporte_visita(self, indice, valor):
+        if not getattr(self, "_visita_habilitar_guardado", False):
+            return
+        ruta = self._visita_candidatos.get(valor)
+        if ruta is not None:
+            huella = _hash_archivo_reporte_visita(ruta)
+            for otro, combo in enumerate(self._visita_combos):
+                if otro == indice:
+                    continue
+                otra = self._visita_candidatos.get(combo.get())
+                if otra is not None and _hash_archivo_reporte_visita(otra) == huella:
+                    messagebox.showwarning(
+                        "FOTOGRAFÍA REPETIDA",
+                        "Cada una de las seis posiciones debe utilizar una imagen diferente.",
+                        parent=self)
+                    combo_origen = self._visita_combos[indice]
+                    combo_origen.set(self._visita_valores_previos[indice])
+                    return
+        self._visita_valores_previos[indice] = valor
+        self._guardar_formulario_reporte_visita(mostrar_error=True)
+
+    def _generar_reporte_visita(self):
+        from datetime import datetime
+        fecha = self._visita_fecha.get().strip()
+        try:
+            _fecha_texto_reporte_visita(fecha)
+        except ValueError as exc:
+            messagebox.showwarning(
+                "FECHA DEL REPORTE", str(exc), parent=self)
+            self._visita_fecha.focus_set()
+            return
+        try:
+            fotografias = self._fotografias_seleccionadas_reporte_visita()
+            huellas = [
+                _hash_archivo_reporte_visita(ruta)
+                for ruta in fotografias if ruta is not None
+            ]
+            if len(huellas) != len(set(huellas)):
+                raise ValueError("No se puede repetir una fotografía dentro del mismo reporte.")
+            self._guardar_formulario_reporte_visita(mostrar_error=True)
+            datos, total = self._datos_actuales_formato()
+            observaciones = (
+                self._visita_observaciones.get("1.0", "end").strip()
+                or "SIN OBSERVACIONES"
+            )
+            destino_docx, destino_pdf = _generar_documentos_reporte_visita_obra(
+                datos, total, fecha, observaciones,
+                fotografias, self._visita_carpeta)
+            try:
+                import os
+                os.startfile(str(destino_pdf))
+            except Exception:
+                pass
+            messagebox.showinfo(
+                "REPORTE GENERADO",
+                "Se generaron los archivos DOCX y PDF en una sola página.\n\n"
+                + str(destino_pdf),
+                parent=self)
+        except Exception as exc:
+            messagebox.showerror(
+                "NO SE PUDO GENERAR EL REPORTE",
+                "El documento no se guardó porque no fue posible garantizar "
+                "que ambas versiones conservaran una sola página.\n\n" + str(exc),
+                parent=self)
+
+    def _cerrar_reporte_visita(self):
+        try:
+            if getattr(self.master, "_ventana_reporte_visita", None) is self:
+                self.master._ventana_reporte_visita = None
+        except Exception:
+            pass
+        _cerrar_ventana_tk_segura(self)
+
     def _construir_recibo(self):
         ctk.CTkLabel(
             self, text="RECIBO DE ENTREGA DE AYUDA SOCIAL",
@@ -20113,7 +20848,8 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 row=0, column=1, padx=4, sticky="e")
 
         self._firma_contexto_reporte = self._obtener_firma_contexto_reporte()
-        self.after_idle(self._refrescar_miniaturas_iniciales)
+        # Las miniaturas generan y rasterizan varios PDF; se ejecutan después de mostrar la ventana.
+        self.after(600, self._refrescar_miniaturas_iniciales)
         self._tarea_vigilancia_reporte = self.after(1800, self._vigilar_actualizaciones_reporte)
 
     def _crear_resumen_financiero(self):
