@@ -20665,6 +20665,11 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         if not (0 <= indice < len(getattr(self, "_visita_previews", []))):
             return
         etiqueta = self._visita_previews[indice]
+        try:
+            if not self.winfo_exists() or not etiqueta.winfo_exists():
+                return
+        except Exception:
+            return
         valor = self._visita_combos[indice].get() if valor is None else valor
         ruta = self._visita_candidatos.get(valor)
         if ruta is None or not ruta.is_file():
