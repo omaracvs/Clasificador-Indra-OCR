@@ -19282,9 +19282,46 @@ def _directorio_reporte_visita(raiz):
     return carpeta
 
 
+def _directorios_avance_reporte_visita(raiz):
+    """Devuelve rutas actuales y heredadas sin migrar ni mover fotografías."""
+    from pathlib import Path
+    raiz = Path(raiz).resolve()
+    return (
+        (raiz / _CARPETA_IMAGENES / "AVANCE DE OBRA").resolve(),
+        (raiz / "Adjuntos" / "AVANCE DE OBRA").resolve(),
+    )
+
+
+def _imagenes_avance_reporte_visita(raiz):
+    """Enumera originales de las etapas sin provocar migraciones de carpetas."""
+    from pathlib import Path
+    raiz = Path(raiz).resolve()
+    resultado = []
+    vistos = set()
+    for avance in _directorios_avance_reporte_visita(raiz):
+        try:
+            if not avance.is_relative_to(raiz) or not avance.is_dir():
+                continue
+        except (OSError, ValueError):
+            continue
+        for etapa in ("ANTES", "DURANTE", "DESPUÉS"):
+            carpeta_etapa = (avance / etapa).resolve()
+            if not carpeta_etapa.is_relative_to(avance) or not carpeta_etapa.is_dir():
+                continue
+            for ruta in _archivos_adjuntos(carpeta_etapa, _EXTENSIONES_IMAGEN):
+                resuelta = ruta.resolve()
+                if (resuelta.is_relative_to(carpeta_etapa)
+                        and resuelta.is_relative_to(raiz)
+                        and resuelta not in vistos):
+                    resultado.append((etapa, resuelta))
+                    vistos.add(resuelta)
+    return resultado
+
+
 def _cargar_estado_reporte_visita(raiz):
     import json
-    from pathlib import Path
+    from pathlib import Path, PurePosixPath
+    raiz = Path(raiz).resolve()
     carpeta = _directorio_reporte_visita(raiz)
     archivo_estado = carpeta / "seleccion.json"
     try:
@@ -19293,10 +19330,9 @@ def _cargar_estado_reporte_visita(raiz):
             estado = {}
     except Exception:
         estado = {}
-    avance = _carpeta_adjuntos(Path(raiz), "AVANCE DE OBRA")
     permitidas = {
         ruta.resolve(): etapa
-        for etapa, ruta in _imagenes_avance_para_acta(avance)
+        for etapa, ruta in _imagenes_avance_reporte_visita(raiz)
     }
     seleccion = []
     hashes = set()
@@ -19308,8 +19344,20 @@ def _cargar_estado_reporte_visita(raiz):
         if isinstance(referencia, dict):
             etapa = str(referencia.get("etapa") or "").strip().upper()
             nombre = str(referencia.get("archivo") or "").strip()
-            candidato = (avance / etapa / nombre).resolve() if etapa and nombre else None
+            candidato = None
+            relativa = str(referencia.get("ruta_relativa") or "").strip()
             try:
+                if relativa:
+                    ruta_relativa = PurePosixPath(relativa)
+                    if not ruta_relativa.is_absolute() and ".." not in ruta_relativa.parts:
+                        candidato = (raiz / Path(*ruta_relativa.parts)).resolve()
+                else:
+                    candidatos = [
+                        archivo for etapa_archivo, archivo in _imagenes_avance_reporte_visita(raiz)
+                        if etapa_archivo == etapa and archivo.name == nombre
+                    ]
+                    if len(candidatos) == 1:
+                        candidato = candidatos[0].resolve()
                 if (candidato is not None and permitidas.get(candidato) == etapa
                         and candidato.is_file()
                         and _hash_archivo_reporte_visita(candidato) == referencia.get("sha256")):
@@ -19332,11 +19380,11 @@ def _guardar_estado_reporte_visita(raiz, fecha, observaciones, fotografias):
     import os
     import tempfile
     from pathlib import Path
+    raiz = Path(raiz).resolve()
     carpeta = _directorio_reporte_visita(raiz)
-    avance = _carpeta_adjuntos(Path(raiz), "AVANCE DE OBRA")
     permitidas = {
         ruta.resolve(): etapa
-        for etapa, ruta in _imagenes_avance_para_acta(avance)
+        for etapa, ruta in _imagenes_avance_reporte_visita(raiz)
     }
     referencias = []
     hashes = set()
@@ -19354,9 +19402,11 @@ def _guardar_estado_reporte_visita(raiz, fecha, observaciones, fotografias):
         if huella in hashes:
             raise ValueError("No se permite repetir una fotografía en dos espacios del mismo reporte.")
         hashes.add(huella)
+        ruta_relativa = ruta.relative_to(raiz).as_posix()
         referencias.append({
             "etapa": etapa,
             "archivo": ruta.name,
+            "ruta_relativa": ruta_relativa,
             "sha256": huella,
         })
     datos = {
@@ -19379,6 +19429,7 @@ def _guardar_estado_reporte_visita(raiz, fecha, observaciones, fotografias):
         if temporal is not None:
             temporal.unlink(missing_ok=True)
     return carpeta / "seleccion.json"
+
 
 
 def _buscar_plantilla_reporte_visita(extension):
@@ -20415,12 +20466,12 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
         self.grid_rowconfigure(2, weight=1)
         self._visita_raiz = Path(self.master._directorio_expediente_adjuntos()).resolve()
         self._visita_carpeta = _directorio_reporte_visita(self._visita_raiz)
-        self._visita_avance = _carpeta_adjuntos(self._visita_raiz, "AVANCE DE OBRA")
         estado, seleccion = _cargar_estado_reporte_visita(self._visita_raiz)
         self._visita_candidatos = {}
         self._visita_foto_por_etiqueta = {}
-        for etapa, ruta in _imagenes_avance_para_acta(self._visita_avance):
-            etiqueta = f"{etapa} | {ruta.name}"
+        for etapa, ruta in _imagenes_avance_reporte_visita(self._visita_raiz):
+            origen = ruta.relative_to(self._visita_raiz).parts[0]
+            etiqueta = f"{etapa} | {ruta.name} [{origen}]"
             self._visita_candidatos[etiqueta] = ruta
             self._visita_foto_por_etiqueta[str(ruta.resolve())] = etiqueta
         opciones = [""] + list(self._visita_candidatos.keys())
