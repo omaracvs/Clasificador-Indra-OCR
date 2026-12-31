@@ -12892,7 +12892,7 @@ class VentanaInicio(ctk.CTk):
             marco_accesos,
             text="COORDINACIÓN\\nGENERAL",
             command=lambda: VentanaAccesoCoordinacion(self),
-            fg_color="#C49953", hover_color="#A9833E", text_color="black",
+            fg_color="#6F1C33", hover_color="#551429", text_color="white",
             width=215, height=36, corner_radius=6,
             font=ctk.CTkFont(size=9, weight="bold")
         ).pack(anchor="center")
@@ -21090,42 +21090,37 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 raise ValueError("La plantilla Word Primer_Reporte 1.docx debe generar exactamente una página carta.")
             pagina = documento[0]
             campos = [
-                (_valor_plantilla(datos, "nombre_folio"), (36.0, 100.0, 240.7, 114.7), 8.5),
-                (f"{numero} DE {self._numero_ministraciones}", (240.8, 100.0, 381.8, 114.7), 8.5),
-                (fecha, (382.0, 100.0, 584.7, 114.7), 8.0),
-                (presidente, (171.3, 129.6, 584.7, 144.3), 8.0),
-                (tesorera, (171.3, 144.4, 584.7, 159.1), 8.0),
-                ("$ " + f"{metricas['monto_ministrado']:,.2f}", (171.3, 174.0, 290.1, 188.7), 7.5),
-                ("$ " + f"{metricas['pendiente']:,.2f}", (449.2, 174.0, 584.7, 188.7), 7.5),
-                (fecha_cobro, (171.3, 188.8, 290.1, 203.5), 7.0),
-                (str(self._numero_ministraciones), (449.2, 188.8, 584.7, 203.5), 7.5),
-                (f"{metricas['porcentaje']:.2f}%", (310.7, 203.6, 381.8, 218.2), 7.0),
-                (metricas["estatus"], (449.2, 203.6, 584.7, 218.2), 7.0),
-                (_valor_plantilla(datos, "nombre_proyecto"), (171.3, 233.2, 584.7, 278.0), 8.5),
-                ("$ " + f"{total:,.2f}", (171.3, 278.1, 310.6, 293.0), 7.5),
-                ("ESTATAL", (381.9, 278.1, 584.7, 293.0), 7.5),
-                (_valor_plantilla(datos, "vertiente"), (106.6, 293.0, 310.6, 307.7), 7.5),
-                (_valor_plantilla(datos, "rubro"), (381.9, 293.0, 584.7, 307.7), 7.5),
-                (_valor_plantilla(datos, "calle"), (146.5, 322.5, 310.6, 337.3), 7.5),
-                (numero_exterior, (449.2, 322.5, 584.7, 337.3), 7.5),
-                (_valor_plantilla(datos, "colonia"), (146.5, 337.4, 310.6, 352.1), 7.5),
-                (_valor_plantilla(datos, "codigo_postal"), (449.2, 337.4, 584.7, 352.1), 7.5),
-                (_valor_plantilla(datos, "localidad"), (171.3, 352.2, 310.6, 366.9), 7.5),
-                (_valor_plantilla(datos, "municipio"), (421.3, 352.2, 584.7, 366.9), 7.5),
-                (_valor_plantilla(datos, "delegado"), (171.3, 367.0, 310.6, 381.7), 7.5),
-                (_valor_plantilla(datos, "latitud_longitud"), (449.2, 367.0, 584.7, 381.7), 7.0),
+                (_valor_plantilla(datos, "nombre_folio"), (36.0, 100.0, 240.7, 114.7), 10.5),
+                (f"{numero} DE {self._numero_ministraciones}", (240.8, 100.0, 381.8, 114.7), 10.5),
+                (fecha, (382.0, 100.0, 584.7, 114.7), 10.5),
+                (presidente, (171.3, 129.6, 584.7, 144.3), 10.5),
+                (tesorera, (171.3, 144.4, 584.7, 159.1), 10.5),
+                ("$ " + f"{metricas['monto_ministrado']:,.2f}", (171.3, 174.0, 290.1, 188.7), 10.5),
+                ("$ " + f"{metricas['pendiente']:,.2f}", (449.2, 174.0, 584.7, 188.7), 10.5),
+                (fecha_cobro, (171.3, 188.8, 290.1, 203.5), 10.5),
+                (str(self._numero_ministraciones), (449.2, 188.8, 584.7, 203.5), 10.5),
+                (f"{metricas['porcentaje']:.2f}%", (310.7, 203.6, 381.8, 218.2), 10.5),
+                (metricas["estatus"], (449.2, 203.6, 584.7, 218.2), 10.5),
+                (_valor_plantilla(datos, "nombre_proyecto"), (171.3, 233.2, 584.7, 278.0), 10.5),
+                ("$ " + f"{total:,.2f}", (171.3, 278.1, 310.6, 293.0), 10.5),
+                ("ESTATAL", (381.9, 278.1, 584.7, 293.0), 10.5),
+                (_valor_plantilla(datos, "vertiente"), (106.6, 293.0, 310.6, 307.7), 10.5),
+                (_valor_plantilla(datos, "rubro"), (381.9, 293.0, 584.7, 307.7), 10.5),
+                (_valor_plantilla(datos, "calle"), (146.5, 322.5, 310.6, 337.3), 10.5),
+                (numero_exterior, (449.2, 322.5, 584.7, 337.3), 10.5),
+                (_valor_plantilla(datos, "colonia"), (146.5, 337.4, 310.6, 352.1), 10.5),
+                (_valor_plantilla(datos, "codigo_postal"), (449.2, 337.4, 584.7, 352.1), 10.5),
+                (_valor_plantilla(datos, "localidad"), (171.3, 352.2, 310.6, 366.9), 10.5),
+                (_valor_plantilla(datos, "municipio"), (421.3, 352.2, 584.7, 366.9), 10.5),
+                (_valor_plantilla(datos, "delegado"), (171.3, 367.0, 310.6, 381.7), 10.5),
+                (_valor_plantilla(datos, "latitud_longitud"), (449.2, 367.0, 584.7, 381.7), 10.5),
             ]
             for indice, (valor, rect, tamano) in enumerate(campos):
-                # Se recupera el ajuste anterior que sí cabe en las celdas de la plantilla:
-                # +1 punto para los textos generales y -1 punto en los espacios de firma.
-                # No se altera el texto original del machote.
-                tamano_ajustado = tamano + 1.0
-                if indice in (3, 4, 22):
-                    tamano_ajustado = max(5.5, tamano - 1.0)
+                # Todos los datos parten del mismo tamaño; solo se reduce si el texto
+                # no cabe en la celda, sin modificar la plantilla ni crear otra página.
                 _insertar_texto_reporte_pdf(
-                    pagina, rect, valor, tamano=tamano_ajustado, minimo=5.5,
+                    pagina, rect, valor, tamano=10.5, minimo=5.5,
                     centrado=(indice != 11), vertical_centrado=True)
-
             # Las cuatro áreas conservan exactamente sus dimensiones originales.
             imagenes = self._reportes_datos[str(numero)]["imagenes"]
             orden = ("PREVIA_1", "POSTERIOR_1", "PREVIA_2", "POSTERIOR_2")
