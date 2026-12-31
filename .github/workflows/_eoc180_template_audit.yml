@@ -81,6 +81,8 @@ jobs:
           docx_out=out/"reporte_prueba.docx"
           ns["_crear_reporte_visita_obra_pdf"](
               datos,total,fecha,observaciones,fotos,pdf_out)
+          report={"syntax":"OK","pdf_pages":None,"pdf_images":None,
+                  "docx_pages":None,"docx_images":None,"observations_chars":len(observaciones)}
           ns["_crear_reporte_visita_obra_docx"](
               datos,total,fecha,observaciones,fotos,docx_out,5.5,1.55)
           # Ejecuta también el orquestador real de producción: prueba sus reintentos,
@@ -107,8 +109,6 @@ jobs:
           subprocess.run(["libreoffice","--headless","--convert-to","pdf","--outdir",str(pdf_dir),str(docx_out)],
                          check=True,capture_output=True,text=True)
           docx_pdf=pdf_dir/"reporte_prueba.pdf"
-          report={"syntax":"OK","pdf_pages":None,"pdf_images":None,
-                  "docx_pages":None,"docx_images":None,"observations_chars":len(observaciones)}
           with fitz.open(pdf_out) as d:
               report["pdf_pages"]=len(d)
               report["pdf_size_points"]=[d[0].rect.width,d[0].rect.height]
