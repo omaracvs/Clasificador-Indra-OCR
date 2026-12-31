@@ -23,7 +23,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from decimal import Decimal
-          import ast, json, subprocess
+          import ast, json, subprocess, shutil
           from PIL import Image, ImageDraw
           import fitz
 
@@ -34,11 +34,21 @@ jobs:
           tree=ast.parse(source.read_text(encoding="utf-8"))
           wanted={
             "_valor_plantilla","_buscar_plantilla_reporte_visita",
+            "_hash_archivo_reporte_visita","_directorio_reporte_visita",
+            "_directorios_avance_reporte_visita","_imagenes_avance_reporte_visita",
+            "_guardar_estado_reporte_visita","_cargar_estado_reporte_visita",
             "_fecha_texto_reporte_visita","_insertar_texto_en_celda_pdf",
             "_insertar_imagen_en_celda_pdf","_crear_reporte_visita_obra_pdf",
             "_crear_reporte_visita_obra_docx",
           }
+          def archivos_adjuntos(carpeta,extensiones):
+              return sorted((p for p in Path(carpeta).iterdir()
+                             if p.is_file() and p.suffix.lower() in extensiones),
+                            key=lambda p:(p.name.casefold(),p.name)) if Path(carpeta).is_dir() else []
           ns={"Path":Path,"Decimal":Decimal,"_RutaPlantilla":Path,
+              "_CARPETA_IMAGENES":"IMÁGENES",
+              "_EXTENSIONES_IMAGEN":(".png",".jpg",".jpeg"),
+              "_archivos_adjuntos":archivos_adjuntos,
               "BASE_DIR":root.resolve(),"__file__":str(source.resolve())}
           for node in tree.body:
               if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name in wanted:
@@ -107,6 +117,41 @@ jobs:
           assert report["docx_pages"]==1,report
           assert report["docx_images"]==6,report
           assert "FOLIO-PRUEBA-001" in report["pdf_text"],report
+          # Verifica la persistencia independiente y que las fotos originales nunca se muevan.
+          estado_root=out/"estado_test"
+          dirs=[]
+          etapas=("ANTES","DURANTE","DESPUÉS")
+          for origen in ("IMÁGENES","Adjuntos"):
+              for etapa in etapas:
+                  carpeta=estado_root/origen/"AVANCE DE OBRA"/etapa
+                  carpeta.mkdir(parents=True,exist_ok=True)
+                  dirs.append(carpeta)
+          fotos_estado=[]
+          for i in range(6):
+              destino=dirs[i] if i<3 else dirs[i]
+              foto=destino/f"original_{i+1}.jpg"
+              shutil.copy2(fotos[i],foto)
+              fotos_estado.append(foto)
+          originales_antes=sorted(str(p.relative_to(estado_root)) for p in estado_root.rglob("*.jpg"))
+          ns["_guardar_estado_reporte_visita"](
+              estado_root,"31/12/2026","OBSERVACIONES DE PRUEBA",fotos_estado)
+          estado,seleccion=ns["_cargar_estado_reporte_visita"](estado_root)
+          originales_despues=sorted(str(p.relative_to(estado_root)) for p in estado_root.rglob("*.jpg"))
+          report["manifest_photo_count"]=len([p for p in seleccion if p is not None])
+          report["manifest_originals_unchanged"]=(originales_antes==originales_despues)
+          report["manifest_references_relative"]=all(
+              isinstance(x,dict) and x.get("ruta_relativa") for x in estado.get("fotos",[]))
+          try:
+              ns["_guardar_estado_reporte_visita"](
+                  estado_root,"31/12/2026","DUPLICADO",[fotos_estado[0],fotos_estado[0]])
+              report["duplicate_rejected"]=False
+          except ValueError:
+              report["duplicate_rejected"]=True
+          assert report["manifest_photo_count"]==6,report
+          assert report["manifest_originals_unchanged"],report
+          assert report["manifest_references_relative"],report
+          assert report["duplicate_rejected"],report
+          shutil.copy2(source,out/"EOC180.py")
           (out/"test_result.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
           print(json.dumps(report,ensure_ascii=False,indent=2))
           PY
