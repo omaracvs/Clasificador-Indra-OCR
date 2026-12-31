@@ -20425,6 +20425,8 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
             self._visita_foto_por_etiqueta[str(ruta.resolve())] = etiqueta
         opciones = [""] + list(self._visita_candidatos.keys())
         self._visita_combos = []
+        self._visita_previews = []
+        self._visita_miniaturas = {}
         self._visita_valores_previos = []
         self._visita_habilitar_guardado = False
 
@@ -20511,9 +20513,21 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 height=32, font=ctk.CTkFont(size=8),
                 dropdown_font=ctk.CTkFont(size=8))
             combo.set(inicial)
-            combo.pack(fill="x", padx=7, pady=(0, 8))
+            combo.pack(fill="x", padx=7, pady=(0, 5))
+            vista = ctk.CTkLabel(
+                tarjeta, text="SIN FOTOGRAFÍA",
+                width=max(200, int((ancho - 100) / 3) - 20),
+                height=118, fg_color="#E9E4DC",
+                text_color="#665C54",
+                font=ctk.CTkFont(size=8))
+            vista.pack(fill="x", padx=7, pady=(0, 8))
             self._visita_combos.append(combo)
+            self._visita_previews.append(vista)
             self._visita_valores_previos.append(inicial)
+            if inicial:
+                self.after(
+                    450 + indice * 45,
+                    lambda i=indice, v=inicial: self._actualizar_miniatura_reporte_visita(i, v))
 
         fila_obs = 4
         ctk.CTkLabel(
@@ -20594,6 +20608,36 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                 messagebox.showwarning(
                     "REPORTE DE VISITA DE OBRA", str(exc), parent=self)
 
+    def _actualizar_miniatura_reporte_visita(self, indice, valor=None):
+        """Carga una miniatura únicamente para la posición elegida, en el hilo de Tk."""
+        from PIL import Image, ImageOps
+        if not (0 <= indice < len(getattr(self, "_visita_previews", []))):
+            return
+        etiqueta = self._visita_previews[indice]
+        valor = self._visita_combos[indice].get() if valor is None else valor
+        ruta = self._visita_candidatos.get(valor)
+        if ruta is None or not ruta.is_file():
+            etiqueta.configure(text="SIN FOTOGRAFÍA", image=None)
+            etiqueta.image = None
+            self._visita_miniaturas.pop(indice, None)
+            return
+        try:
+            with Image.open(ruta) as original:
+                muestra = ImageOps.exif_transpose(original).convert("RGB")
+                muestra.thumbnail((300, 150), Image.Resampling.LANCZOS)
+                imagen = muestra.copy()
+            foto = ctk.CTkImage(
+                light_image=imagen, dark_image=imagen, size=imagen.size)
+            etiqueta.configure(text="", image=foto, fg_color="#E9E4DC")
+            etiqueta.image = foto
+            self._visita_miniaturas[indice] = foto
+        except Exception as exc:
+            etiqueta.configure(
+                text="NO SE PUDO MOSTRAR\n" + str(exc)[:100],
+                image=None, text_color="#8A2D2D")
+            etiqueta.image = None
+            self._visita_miniaturas.pop(indice, None)
+
     def _cambiar_foto_reporte_visita(self, indice, valor):
         if not getattr(self, "_visita_habilitar_guardado", False):
             return
@@ -20613,6 +20657,7 @@ class VentanaFormatoSeguimiento(ctk.CTkToplevel):
                     combo_origen.set(self._visita_valores_previos[indice])
                     return
         self._visita_valores_previos[indice] = valor
+        self._actualizar_miniatura_reporte_visita(indice, valor)
         self._guardar_formulario_reporte_visita(mostrar_error=True)
 
     def _generar_reporte_visita(self):
